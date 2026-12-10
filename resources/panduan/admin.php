@@ -234,9 +234,10 @@ return [
         'langkah' => [
             'Tab "Sudah mengisi" menampilkan setiap pengisian survei (Diisi, Survei, Edisi, Responden, Tiket, Saran); saring menurut Survei, Edisi, atau tanggal.',
             'Tab "Belum mengisi" menampilkan permohonan selesai yang belum dinilai pemohonnya.',
-            'Di tab "Belum mengisi", klik "Kirim pengingat" pada baris, atau centang beberapa baris lalu "Kirim pengingat" sekaligus.',
+            'Di tab "Belum mengisi", klik "Kirim link survei" pada baris permohonan yang sudah selesai, atau centang beberapa baris lalu "Kirim link / pengingat" sekaligus.',
+            'Kolom "Link & pengingat" menunjukkan apakah link sudah dikirim dan sudah berapa pengingat (maksimal 3); kolom "Pesan terakhir" menunjukkan tanggal pengingat berikutnya.',
         ],
-        'tips' => 'Pengingat dikirim lewat kanal notifikasi yang aktif, paling sering sekali sehari per permohonan.',
+        'tips' => 'Bila belum diisi, pengingat dikirim otomatis setiap 3 hari sejak pesan terakhir, paling banyak 3 kali. Bila petugas belum mengirim link, sistem mengirimnya sehari setelah layanan selesai.',
     ],
 
     \App\Filament\Pages\Reports\SurveyArchives::class => [

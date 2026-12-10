@@ -50,7 +50,7 @@ class SurveyReportTest extends TestCase
 
         Excel::assertDownloaded(
             'laporan-survei-' . now()->startOfYear()->format('Ymd') . '-' . now()->endOfYear()->format('Ymd') . '.xlsx',
-            fn (SurveyResponsesExport $export) => count($export->sheets()) === 5,
+            fn (SurveyResponsesExport $export) => count($export->sheets()) === 6,
         );
     }
 }

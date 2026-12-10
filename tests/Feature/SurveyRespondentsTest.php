@@ -66,40 +66,81 @@ class SurveyRespondentsTest extends TestCase
         Livewire::test(SurveyRespondents::class, ['tab' => 'belum'])
             ->assertCanSeeTableRecords([$this->ticket])
             ->callTableAction('remind', $this->ticket)
-            ->assertNotified('1 pengingat survei dikirim');
+            ->assertNotified('1 pesan survei dikirim');
 
         Mail::assertSent(TemplateNotificationMail::class, fn ($mail) => $mail->hasTo('siti@example.test')
             && str_contains($mail->body, route('survey.form', ['tiket' => $this->ticket->ticket_number])));
-        $this->assertNotNull(SurveyReminders::lastSentAt($this->ticket));
+        $this->assertNotNull(SurveyReminders::lastSentAt($this->ticket->fresh()));
 
         $this->expectException(TicketActionException::class);
         SurveyReminders::remind($this->ticket, $this->supervisor);
     }
 
-    public function test_scheduler_reminds_on_day_one_and_day_seven_after_completion(): void
+    public function test_scheduler_sends_the_link_then_reminds_every_three_days_at_most_three_times(): void
     {
         $sentFor = fn () => Mail::sent(TemplateNotificationMail::class, fn ($mail) => $mail->hasTo('siti@example.test'))->count();
+        $run = fn () => $this->artisan('surveys:remind')->assertSuccessful();
 
-        // Completed today: not yet.
-        $this->artisan('surveys:remind')->assertSuccessful();
+        // Completed today: the link waits for the staff or for tomorrow.
+        $run();
         $this->assertSame(0, $sentFor());
 
+        // Day 1: survey link.
         $this->travel(1)->days();
         $this->artisan('surveys:remind')->expectsOutputToContain('1 pengingat survei dikirim')->assertSuccessful();
-        $this->artisan('surveys:remind')->assertSuccessful(); // same day: no second reminder
+        $run(); // same day: nothing more
         $this->assertSame(1, $sentFor());
-        $this->assertTrue(\Spatie\Activitylog\Models\Activity::where('description', 'Mengirim pengingat survei otomatis')->exists());
+        $this->assertNotNull($this->ticket->fresh()->survey_sent_at);
+        $this->assertTrue(\Spatie\Activitylog\Models\Activity::where('description', 'Mengirim link survei otomatis')->exists());
 
+        // Two days later: not yet (3 days after the last message).
         $this->travel(2)->days();
-        $this->artisan('surveys:remind')->assertSuccessful();
+        $run();
         $this->assertSame(1, $sentFor());
 
-        $this->travel(4)->days(); // day 7
-        $this->artisan('surveys:remind')->assertSuccessful();
-        $this->assertSame(2, $sentFor());
+        // Reminders on day 4, 7 and 10, then none.
+        foreach ([2, 3, 4] as $expected) {
+            $this->travel(1)->days();
+            $run();
+            $this->assertSame($expected, $sentFor());
+            $this->travel(2)->days();
+            $run();
+            $this->assertSame($expected, $sentFor());
+        }
+        $this->assertSame(3, $this->ticket->fresh()->survey_reminder_count);
+        $this->assertTrue(SurveyReminders::exhausted($this->ticket->fresh()));
+
+        $this->travel(10)->days();
+        $run();
+        $this->assertSame(4, $sentFor());
 
         $this->assertTrue(collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
             ->contains(fn ($event) => str_contains((string) $event->command, 'surveys:remind')));
+    }
+
+    public function test_staff_send_the_link_right_away_and_the_reminders_follow_it(): void
+    {
+        $this->actingAs($this->supervisor);
+
+        Livewire::test(SurveyRespondents::class, ['tab' => 'belum'])
+            ->assertTableActionHasLabel('remind', 'Kirim link survei', $this->ticket)
+            ->callTableAction('remind', $this->ticket)
+            ->assertNotified('1 pesan survei dikirim');
+
+        $ticket = $this->ticket->fresh();
+        $this->assertSame(0, $ticket->survey_reminder_count);
+        $this->assertSame(today()->addDays(3)->toDateString(), SurveyReminders::nextDueOn($ticket)->toDateString());
+
+        $this->travel(3)->days();
+        $this->artisan('surveys:remind')->assertSuccessful();
+        $this->assertSame(1, $this->ticket->fresh()->survey_reminder_count);
+        $this->assertSame('Link terkirim · pengingat 1 dari 3', SurveyReminders::status($this->ticket->fresh()));
+
+        // No more after the third reminder, also not by hand.
+        $this->ticket->forceFill(['survey_reminder_count' => 3, 'survey_last_sent_at' => now()->subDays(5)])->saveQuietly();
+        Livewire::test(SurveyRespondents::class, ['tab' => 'belum'])->assertTableActionHidden('remind', $this->ticket->fresh());
+        $this->expectException(TicketActionException::class);
+        SurveyReminders::remind($this->ticket->fresh(), $this->supervisor);
     }
 
     public function test_rated_requests_leave_the_reminder_list(): void

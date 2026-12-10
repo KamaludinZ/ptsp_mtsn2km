@@ -158,4 +158,51 @@ class ComplaintAndSurveyTeamsTest extends TestCase
             ->assertSee('SPKP (Persepsi Kualitas Pelayanan)')
             ->assertSee('Indeks IPKP');
     }
+
+    public function test_demographics_keep_gender_apart_from_the_service_type(): void
+    {
+        $this->assertSame('genders', \App\Support\SurveyReports::demographicOf('Jenis Kelamin'));
+        $this->assertSame('service_types', \App\Support\SurveyReports::demographicOf('Pilih Jenis Pelayanan'));
+        $this->assertNull(\App\Support\SurveyReports::demographicOf('Nama Lengkap'));
+        $this->assertNull(\App\Support\SurveyReports::demographicOf('Kode Tiket Layanan'));
+
+        $demographics = (new \App\Support\SurveyReports(now()->subYears(5), now()->addDay()))->demographics();
+        $this->assertSame(array_keys(SurveyReportData::DEMOGRAPHICS), array_keys($demographics));
+        foreach (['Laki-laki', 'Perempuan'] as $gender) {
+            $this->assertArrayNotHasKey($gender, $demographics['service_types']);
+        }
+    }
+
+    public function test_report_shows_index_and_converted_values(): void
+    {
+        $this->actingAs($this->member('tim_survei'));
+
+        $this->get('/cp/laporan-survei?survei=skm&periode=all')->assertOk()
+            ->assertSee('Nilai Konversi IKM (25–100)')
+            ->assertSee('Nilai Indeks IKM (1–4)');
+
+        $data = SurveyReportData::build('skm', 'all');
+        if ($data['index'] !== null) {
+            $this->assertEqualsWithDelta($data['index'] / 25, $data['index_value'], 0.001);
+            $this->assertGreaterThanOrEqual(25, $data['index']);
+            $this->assertLessThanOrEqual(100, $data['index']);
+        }
+    }
+
+    public function test_excel_lists_index_and_converted_values_for_each_survey(): void
+    {
+        $raw = \Maatwebsite\Excel\Facades\Excel::raw(new \App\Exports\SurveyResponsesExport(null, null, null), \Maatwebsite\Excel\Excel::XLSX);
+        $file = tempnam(sys_get_temp_dir(), 'survei') . '.xlsx';
+        file_put_contents($file, $raw);
+        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($file);
+
+        $this->assertSame(['Ringkasan', 'Nilai per Unsur', 'Data Identitas', 'Data SKM', 'Data SPKP', 'Data SPAK'], $book->getSheetNames());
+        $summary = collect($book->getSheetByName('Ringkasan')->toArray())->pluck(0)->filter()->values();
+        foreach (['IKM', 'IPKP', 'IPAK'] as $index) {
+            $this->assertContains("Nilai Indeks {$index} (1-4)", $summary);
+            $this->assertContains("Nilai Konversi {$index} (25-100)", $summary);
+        }
+        $this->assertSame(['Survei', 'No', 'Unsur', 'Pertanyaan', 'Responden', 'Nilai Indeks (1-4)', 'Nilai Konversi (25-100)'], $book->getSheetByName('Nilai per Unsur')->toArray()[0]);
+        @unlink($file);
+    }
 }

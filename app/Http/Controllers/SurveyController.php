@@ -264,7 +264,8 @@ class SurveyController extends Controller
         $ikm = $results['ikm'];
         $ikmCategory = $this->getIKMCategory($ikm);
         $ipak = $results['ipak'];
-        $ipakCategory = $this->getIPAKCategory($ipak);
+        // Same mutu A-D on the 25-100 conversion for IKM, IPKP and IPAK.
+        $ipakCategory = $this->getIKMCategory($ipak);
         $ipkp = $results['ipkpResponses'] > 0 ? $results['ipkp'] : null;
         $ipkpCategory = $ipkp !== null ? $this->getIKMCategory($ipkp) : 'Belum ada data';
         $totalResponses = $results['totalResponses'];
@@ -337,18 +338,6 @@ class SurveyController extends Controller
         if ($score >= 76.61 && $score <= 88.30) return 'B - Baik';
         if ($score >= 65.00 && $score <= 76.60) return 'C - Kurang Baik';
         if ($score >= 25.00 && $score <= 64.99) return 'D - Tidak Baik';
-        return 'N/A';
-    }
-
-    /**
-     * Get IPAK category based on score
-     */
-    private function getIPAKCategory($score)
-    {
-        if ($score >= 80) return 'Sangat Baik';
-        if ($score >= 60 && $score < 80) return 'Baik';
-        if ($score >= 40 && $score < 60) return 'Cukup';
-        if ($score < 40) return 'Perlu Perbaikan';
         return 'N/A';
     }
 }

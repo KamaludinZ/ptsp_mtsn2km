@@ -149,7 +149,7 @@ class SurveyReport extends Page
         [$from, $to] = $this->range();
         $reports = new SurveyReports($from, $to, $this->edition ? (int) $this->edition : null);
         $report = $reports->forType($type);
-        $index = $report['results']['average'] ? round($report['results']['average'] * 25, 2) : null;
+        $index = $report['results']['converted'] ?? ($report['results']['average'] ? round($report['results']['average'] * 25, 2) : null);
 
         return [
             'surveyType' => $type,
@@ -159,14 +159,10 @@ class SurveyReport extends Page
             'periodLabel' => $this->periodLabel(),
             'report' => $report,
             'index' => $index,
+            'indexValue' => $index !== null ? round($index / 25, 3) : null,
             'grade' => ServiceMetrics::grade($index),
             'archives' => $reports->archives($type),
-            'demographicLabels' => [
-                'age_groups' => 'Usia',
-                'education_levels' => 'Pendidikan',
-                'job_types' => 'Pekerjaan',
-                'service_types' => 'Jenis layanan',
-            ],
+            'demographicLabels' => SurveyReportData::DEMOGRAPHICS,
         ];
     }
 }

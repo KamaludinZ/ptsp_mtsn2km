@@ -205,7 +205,9 @@ class SurveyController extends Controller
             'jenis' => $data['type'],
             'indeks' => $data['label'],
             'periode' => ['dari' => $data['from']->toDateString(), 'sampai' => $data['to']->toDateString()],
-            'nilai_indeks' => $data['index'],
+            'nilai_indeks' => $data['index'], // tetap: nilai konversi, untuk klien lama
+            'nilai_konversi' => $data['index'],
+            'nilai_indeks_1_4' => $data['index_value'],
             'mutu' => $data['grade'],
             'rata_rata_unsur' => $data['average'] ? round($data['average'], 3) : null,
             'responden' => $data['respondents'],

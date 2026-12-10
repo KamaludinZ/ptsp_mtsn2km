@@ -152,10 +152,10 @@
                                     <i class="fas fa-info-circle me-2"></i>Interpretasi Nilai IPAK
                                 </h6>
                                 <ul class="mb-0 small">
-                                    <li><strong>≥ 80:</strong> Sangat Baik</li>
-                                    <li><strong>60 - 79:</strong> Baik</li>
-                                    <li><strong>40 - 59:</strong> Cukup</li>
-                                    <li><strong>< 40:</strong> Perlu Perbaikan</li>
+                                    <li><strong>88.31 - 100:</strong> A (Sangat Baik)</li>
+                                    <li><strong>76.61 - 88.30:</strong> B (Baik)</li>
+                                    <li><strong>65.00 - 76.60:</strong> C (Kurang Baik)</li>
+                                    <li><strong>25.00 - 64.99:</strong> D (Tidak Baik)</li>
                                 </ul>
                             </div>
                         </div>
