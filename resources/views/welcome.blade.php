@@ -473,7 +473,7 @@
                                 ['fa-ticket', 'Terima nomor tiket', 'Nomor tiket dan perkiraan tanggal selesai tampil di layar serta di dashboard Anda.', null, null],
                                 ['fa-magnifying-glass', 'Pantau status', 'Permohonan diverifikasi petugas TU dan disetujui pimpinan. Pantau tahapannya dari dashboard atau fitur Lacak Tiket.', route('onlineportal.track.ticket.form'), 'Lacak tiket'],
                                 ['fa-file-circle-check', 'Terima hasil layanan', 'Dokumen digital dapat diunduh dari dashboard. Dokumen fisik diambil di loket PTSP.', null, null],
-                                ['fa-star', 'Isi survei kepuasan', 'Beri penilaian SKM & SPAK agar pelayanan terus membaik.', route('survey.form'), 'Isi survei'],
+                                ['fa-star', 'Isi survei kepuasan', 'Beri penilaian SKM, SPKP & SPAK agar pelayanan terus membaik.', route('survey.form'), 'Isi survei'],
                             ],
                         ],
                         'offline' => [
@@ -488,7 +488,7 @@
                                 ['fa-receipt', 'Terima tanda terima', 'Anda menerima nomor tiket beserta perkiraan tanggal selesai.', null, null],
                                 ['fa-magnifying-glass', 'Pantau status', 'Gunakan nomor tiket untuk melacak proses tanpa perlu datang kembali.', route('onlineportal.track.ticket.form'), 'Lacak tiket'],
                                 ['fa-box-open', 'Ambil hasil di loket', 'Setelah selesai, hasil layanan diserahkan kepada Anda di loket PTSP.', null, null],
-                                ['fa-star', 'Isi survei kepuasan', 'Beri penilaian SKM & SPAK agar pelayanan terus membaik.', route('survey.form'), 'Isi survei'],
+                                ['fa-star', 'Isi survei kepuasan', 'Beri penilaian SKM, SPKP & SPAK agar pelayanan terus membaik.', route('survey.form'), 'Isi survei'],
                             ],
                         ],
                     ];

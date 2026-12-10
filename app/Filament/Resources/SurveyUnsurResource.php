@@ -10,10 +10,10 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 
-/** The unsur (service elements) SKM and SPAK questions are grouped by. */
+/** The unsur (service elements) SKM, SPKP and SPAK questions are grouped by. */
 class SurveyUnsurResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\SurveyManagersOnly;
 
     protected static ?string $model = SurveyUnsur::class;
 
@@ -31,7 +31,7 @@ class SurveyUnsurResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    public const TYPES = ['skm' => 'SKM', 'spak' => 'SPAK'];
+    public const TYPES = ['skm' => 'SKM', 'spkp' => 'SPKP', 'spak' => 'SPAK'];
 
     public static function form(Form $form): Form
     {
@@ -59,7 +59,7 @@ class SurveyUnsurResource extends Resource
                 Tables\Columns\TextColumn::make('name')->label('Unsur')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('survey_type')->label('Survei')->badge()
                     ->formatStateUsing(fn (?string $state) => self::TYPES[$state] ?? $state)
-                    ->color(fn (?string $state) => $state === 'spak' ? 'warning' : 'success'),
+                    ->color(fn (?string $state) => match ($state) { 'spak' => 'warning', 'spkp' => 'primary', default => 'success' }),
                 Tables\Columns\TextColumn::make('questions_count')->label('Pertanyaan')->counts('questions')->alignEnd(),
                 Tables\Columns\IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])

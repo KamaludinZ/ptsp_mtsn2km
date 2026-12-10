@@ -18,12 +18,12 @@
             <!-- Progress Indicator -->
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="text-muted small">Tahap 1 dari 3</span>
-                    <span class="text-muted small">33%</span>
+                    <span class="text-muted small">Tahap 1 dari 4</span>
+                    <span class="text-muted small">25%</span>
                 </div>
                 <div class="progress" style="height: 8px;">
-                    <div class="progress-bar bg-success" role="progressbar" style="width: 33%;"
-                         aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"></div>
+                    <div class="progress-bar bg-success" role="progressbar" style="width: 25%;"
+                         aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
             </div>
 

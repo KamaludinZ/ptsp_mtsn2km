@@ -286,7 +286,7 @@ class ApplicationTest extends TestCase
         $this->assertNull($report->reporter_email);
     }
 
-    public function test_user_can_submit_three_step_survey(): void
+    public function test_user_can_submit_the_step_by_step_survey(): void
     {
         Survey::factory()->create(['is_active' => true]);
         $edition = $this->edition('Triwulan 3 2026', true);
@@ -312,7 +312,14 @@ class ApplicationTest extends TestCase
             ->assertRedirect(route('survey.step2'));
         $this->get('/survey/step2')->assertOk()->assertSee('Kesesuaian persyaratan');
 
+        // Default SPKP questions (installed by migration) come between SKM and SPAK.
+        $spkp = SurveyQuestion::active()->byType('spkp')->ordered()->get();
+        $this->assertCount(9, $spkp);
         $this->post('/survey/step2', ['answers' => [$skm->id => 'Sangat Sesuai']])
+            ->assertRedirect(route('survey.spkp'));
+        $this->get('/survey/step3')->assertRedirect(route('survey.form'));
+        $this->get('/survey/spkp')->assertOk()->assertSee('Indikator 1. Informasi Pelayanan')->assertSee('Tahap 3 dari 4');
+        $this->post('/survey/spkp', ['answers' => $spkp->mapWithKeys(fn ($q) => [$q->id => 'Sangat Setuju'])->all()])
             ->assertRedirect(route('survey.step3'));
         $this->get('/survey/step3')->assertOk()->assertSee('Tidak ada pungutan liar');
 
@@ -321,8 +328,9 @@ class ApplicationTest extends TestCase
 
         $this->assertDatabaseCount('survey_responses', 1);
         $this->assertDatabaseHas('survey_responses', ['survey_edition_id' => $edition->id]);
-        $this->assertDatabaseCount('survey_answers', 3);
+        $this->assertDatabaseCount('survey_answers', 3 + 9);
         $this->assertDatabaseHas('survey_answers', ['survey_question_id' => $skm->id, 'rating_value' => 4]);
+        $this->assertDatabaseHas('survey_answers', ['survey_question_id' => $spkp->first()->id, 'rating_value' => 4]);
         $this->assertDatabaseHas('survey_answers', ['survey_question_id' => $spak->id, 'rating_value' => 4]);
     }
 

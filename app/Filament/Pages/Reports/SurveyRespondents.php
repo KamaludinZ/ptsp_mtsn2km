@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Attributes\Url;
 
 /**
- * Responden survei SKM/SPAK: who rated which request, and the completed
+ * Responden survei SKM/SPKP/SPAK: who rated which request, and the completed
  * requests still waiting for a rating, with a reminder to their applicant.
  */
 class SurveyRespondents extends Page implements HasTable

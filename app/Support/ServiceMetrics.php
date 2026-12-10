@@ -215,7 +215,7 @@ class ServiceMetrics
     }
 
     /**
-     * SKM (IKM) and SPAK (IPAK) indexes on a 0-100 scale: average unsur score
+     * SKM (IKM), SPKP (IPKP) and SPAK (IPAK) indexes on a 0-100 scale: average unsur score
      * (1-4) x 25, as in Permenpan RB 14/2017.
      */
     public static function survey(?CarbonInterface $from = null, ?CarbonInterface $to = null): array
@@ -229,14 +229,18 @@ class ServiceMetrics
 
         $skm = $average('skm');
         $spak = $average('spak');
+        $spkp = $average('spkp');
         $ikm = $skm ? round($skm * 25, 2) : null;
         $ipak = $spak ? round($spak * 25, 2) : null;
+        $ipkp = $spkp ? round($spkp * 25, 2) : null;
 
         return [
             'ikm' => $ikm,
             'ikm_grade' => self::grade($ikm),
             'ipak' => $ipak,
             'ipak_grade' => self::grade($ipak),
+            'ipkp' => $ipkp,
+            'ipkp_grade' => self::grade($ipkp),
             'respondents' => SurveyResponse::query()
                 ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
                 ->when($to, fn ($q) => $q->where('created_at', '<=', $to))

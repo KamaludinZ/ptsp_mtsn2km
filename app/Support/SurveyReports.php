@@ -7,7 +7,7 @@ use App\Models\SurveyQuestion;
 use Carbon\CarbonInterface;
 
 /**
- * SKM (IKM) and SPAK (IPAK) reports for a period (the current month unless
+ * SKM (IKM), SPKP (IPKP) and SPAK (IPAK) reports for a period (the current month unless
  * given) and optionally one survey edition, following the Permenpan RB
  * 14/2017 methodology, plus the respondent demographics.
  */
@@ -33,6 +33,22 @@ class SurveyReports
         return $this->getCurrentMonthSpakData();
     }
 
+    /** Survei Persepsi Kualitas Pelayanan: same 1-4 method as SKM, own questions. */
+    public function spkp(): array
+    {
+        return $this->ratedData('spkp');
+    }
+
+    /** The report of one rated survey part (skm, spkp or spak). */
+    public function forType(string $type): array
+    {
+        return match ($type) {
+            'spak' => $this->spak(),
+            'spkp' => $this->spkp(),
+            default => $this->skm(),
+        };
+    }
+
     /** Quarterly archives of one survey type, newest year first. */
     public function archives(string $type)
     {
@@ -45,8 +61,13 @@ class SurveyReports
 
     public function getCurrentMonthSkmData()
     {
-        // Get SKM questions
-        $skmQuestions = SurveyQuestion::where('survey_type', 'skm')
+        return $this->ratedData('skm');
+    }
+
+    private function ratedData(string $type): array
+    {
+        // Get the questions of this survey part
+        $skmQuestions = SurveyQuestion::where('survey_type', $type)
             ->with('unsur')
             ->get();
 
@@ -54,7 +75,7 @@ class SurveyReports
         $currentResponses = \DB::table('survey_responses as sr')
             ->join('survey_answers as sa', 'sr.id', '=', 'sa.survey_response_id')
             ->join('survey_questions as sq', 'sa.survey_question_id', '=', 'sq.id')
-            ->where('sq.survey_type', 'skm')
+            ->where('sq.survey_type', $type)
             ->whereBetween('sr.created_at', [$this->from, $this->to])
             ->when($this->editionId, fn ($q) => $q->where('sr.survey_edition_id', $this->editionId))
             ->select('sr.id as response_id', 'sr.created_at', 'sq.id as question_id', 'sq.question', 'sq.type', 'sq.category', 'sa.answer_text', 'sa.rating_value', 'sa.selected_option')

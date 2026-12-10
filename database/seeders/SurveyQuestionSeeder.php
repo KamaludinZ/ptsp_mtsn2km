@@ -258,6 +258,9 @@ class SurveyQuestionSeeder extends Seeder
             ]);
         }
 
+        // SPKP: nine indicators with one question each (own type, kept apart from SKM)
+        \App\Support\SpkpDefaults::install();
+
         $this->command->info('Survey questions seeded successfully!');
     }
 }

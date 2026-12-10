@@ -41,6 +41,6 @@ class SurveyPublicResultsTest extends TestCase
             ->assertViewHas('ikm', fn ($ikm) => abs($ikm - $skm->avg() * 25) < 0.0001)
             ->assertViewHas('ipak', fn ($ipak) => abs($ipak - ($spak->isEmpty() ? 0 : $spak->sum() / ($spak->count() * 4) * 100)) < 0.0001);
 
-        $this->assertTrue(Cache::has('survey_public_results'));
+        $this->assertTrue(Cache::has('survey_public_results_v2'));
     }
 }

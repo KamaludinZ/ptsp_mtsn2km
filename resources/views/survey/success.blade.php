@@ -35,28 +35,25 @@
                         </div>
 
                         <!-- Quick Stats -->
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-4">
+                        <div class="row g-3 mb-4 justify-content-center">
+                            <div class="col-md-3">
                                 <div class="p-3 bg-light rounded">
                                     <i class="fas fa-user-circle fa-2x text-primary mb-2"></i>
                                     <p class="mb-0 small text-muted">Identitas</p>
                                     <h6 class="mb-0">Lengkap</h6>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="p-3 bg-light rounded">
-                                    <i class="fas fa-star fa-2x text-success mb-2"></i>
-                                    <p class="mb-0 small text-muted">SKM</p>
-                                    <h6 class="mb-0">9 Pertanyaan</h6>
+                            @php($counts = \App\Models\SurveyQuestion::active()->whereIn('type', \App\Models\Survey::ratedTypes())->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'))
+                            @foreach ([['skm', 'SKM', 'fa-star', 'text-success'], ['spkp', 'SPKP', 'fa-award', 'text-primary'], ['spak', 'SPAK', 'fa-shield-alt', 'text-warning']] as [$type, $short, $icon, $color])
+                                @continue(! $counts->get($type))
+                                <div class="col-md-3">
+                                    <div class="p-3 bg-light rounded">
+                                        <i class="fas {{ $icon }} fa-2x {{ $color }} mb-2"></i>
+                                        <p class="mb-0 small text-muted">{{ $short }}</p>
+                                        <h6 class="mb-0">{{ $counts->get($type) }} Pertanyaan</h6>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="p-3 bg-light rounded">
-                                    <i class="fas fa-shield-alt fa-2x text-warning mb-2"></i>
-                                    <p class="mb-0 small text-muted">SPAK</p>
-                                    <h6 class="mb-0">10 Pertanyaan</h6>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
 
                         <hr class="my-4">

@@ -68,6 +68,53 @@
                 </div>
             </div>
 
+            <!-- IPKP Result Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-star me-2"></i>
+                        Indeks Persepsi Kualitas Pelayanan (IPKP)
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center mb-3 mb-md-0">
+                            <div class="ikm-score-circle">
+                                <svg class="score-ring" viewBox="0 0 140 140">
+                                    <circle class="score-ring-circle score-ring-bg" cx="70" cy="70" r="60"></circle>
+                                    <circle class="score-ring-circle score-ring-progress score-ring-primary"
+                                            cx="70" cy="70" r="60"
+                                            style="--score: {{ $ipkp ?? 0 }}; --max: 100"></circle>
+                                </svg>
+                                <div class="score-text">
+                                    <div class="score-number">{{ $ipkp !== null ? number_format($ipkp, 2) : '–' }}</div>
+                                    <div class="score-label">Skor IPKP</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <h4 class="fw-bold text-primary mb-3">{{ $ipkpCategory }}</h4>
+                            <p class="text-muted mb-3">
+                                Indeks Persepsi Kualitas Pelayanan (IPKP) mengukur persepsi masyarakat terhadap kualitas
+                                pelayanan PTSP: informasi, persyaratan, prosedur, waktu, biaya, produk, sarana prasarana,
+                                kompetensi petugas, serta layanan konsultasi dan pengaduan.
+                            </p>
+                            <div class="interpretation-box p-3 bg-light rounded">
+                                <h6 class="fw-semibold mb-2">
+                                    <i class="fas fa-info-circle me-2"></i>Interpretasi Nilai IPKP
+                                </h6>
+                                <ul class="mb-0 small">
+                                    <li><strong>88.31 - 100:</strong> A (Sangat Baik)</li>
+                                    <li><strong>76.61 - 88.30:</strong> B (Baik)</li>
+                                    <li><strong>65.00 - 76.60:</strong> C (Kurang Baik)</li>
+                                    <li><strong>25.00 - 64.99:</strong> D (Tidak Baik)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- IPAK Result Card -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-gradient-warning text-dark">
@@ -158,6 +205,9 @@
     .bg-gradient-warning {
         background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
     }
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
     .card {
         border-radius: 15px;
         overflow: hidden;
@@ -195,6 +245,9 @@
     }
     .score-ring-warning {
         stroke: #fbbf24;
+    }
+    .score-ring-primary {
+        stroke: #3b82f6;
     }
     .score-text {
         position: absolute;

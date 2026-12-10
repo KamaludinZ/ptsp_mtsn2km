@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 /**
- * Survei SKM & SPAK: validation of each step and saving a completed survey,
+ * Survei SKM, SPKP & SPAK: validation of each step and saving a completed survey,
  * shared by the step-by-step web form and the API.
  */
 class SurveySubmission
@@ -58,7 +58,7 @@ class SurveySubmission
         return [$rules, $attributes];
     }
 
-    /** Rules for an SKM/SPAK step: each answer must be one of the question's options. */
+    /** Rules for an SKM/SPKP/SPAK step: each answer must be one of the question's options. */
     public static function ratingRules(string $type, string $prefix = 'answers'): array
     {
         $rules = [];
@@ -84,11 +84,15 @@ class SurveySubmission
      * Save a completed survey for the open edition. Rating answers score
      * 1..n by option position (Permenpan RB 14/2017).
      *
+     * SPKP answers belong to their own questions (type spkp), so they are
+     * counted and reported apart from SKM.
+     *
      * @param  array<int, string>  $identity  question id => answer
+     * @param  array<int, string>  $spkp  SPKP question id => answer
      */
-    public function save(SurveyEdition $edition, array $identity, array $skm, array $spak, ?string $suggestions = null, ?int $userId = null, ?string $ip = null): SurveyResponse
+    public function save(SurveyEdition $edition, array $identity, array $skm, array $spak, ?string $suggestions = null, ?int $userId = null, ?string $ip = null, array $spkp = []): SurveyResponse
     {
-        $response = DB::transaction(function () use ($edition, $identity, $skm, $spak, $suggestions, $userId, $ip) {
+        $response = DB::transaction(function () use ($edition, $identity, $skm, $spak, $spkp, $suggestions, $userId, $ip) {
             $survey = Survey::where('is_active', true)->first() ?? Survey::create([
                 'name' => 'Survey Kepuasan Masyarakat & Persepsi Anti Korupsi ' . now()->year,
                 'description' => 'Survey tahunan untuk mengukur IKM dan IPAK sesuai Permenpan RB No. 14 Tahun 2017',
@@ -98,7 +102,7 @@ class SurveySubmission
             ]);
 
             // "+" keeps the question-id keys; spreading (...) would renumber them.
-            $answers = $identity + $skm + $spak;
+            $answers = $identity + $skm + $spkp + $spak;
             $questions = SurveyQuestion::whereIn('id', array_keys($answers))->get()->keyBy('id');
 
             $ticketQuestion = $questions->first(fn (SurveyQuestion $q) => $q->type === 'identity' && ($q->field_type === 'ticket_number' || stripos($q->question, 'tiket') !== false));
@@ -119,7 +123,7 @@ class SurveySubmission
                     continue;
                 }
 
-                $position = in_array($question->type, ['skm', 'spak'], true)
+                $position = in_array($question->type, Survey::ratedTypes(), true)
                     ? array_search($answer, (array) $question->options, true)
                     : false;
 

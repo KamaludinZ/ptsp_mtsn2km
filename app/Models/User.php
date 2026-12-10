@@ -163,6 +163,8 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
         'admin', 'front_desk', 'back_office', 'kepala_sekolah', 'kepala_tu', 'supervisor',
         // Back-office units receiving dispositions
         'waka_humas', 'waka_kesiswaan', 'waka_kurikulum', 'waka_sarpras', 'tata_usaha', 'penjamin_mutu',
+        // Teams handling public reports and the surveys
+        'tim_pengaduan', 'tim_survei',
     ];
 
     /**

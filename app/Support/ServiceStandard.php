@@ -63,7 +63,7 @@ class ServiceStandard
         ];
         $links = [
             'penanganan_pengaduan' => [route('supervision.complaints.dashboard'), 'Sampaikan pengaduan'],
-            'evaluasi_kinerja' => [route('survey.form'), 'Isi Survei Kepuasan (SKM & SPAK)'],
+            'evaluasi_kinerja' => [route('survey.form'), 'Isi Survei Kepuasan (SKM, SPKP & SPAK)'],
         ];
 
         return collect(self::COMPONENTS)->map(fn (array $meta, string $key) => [

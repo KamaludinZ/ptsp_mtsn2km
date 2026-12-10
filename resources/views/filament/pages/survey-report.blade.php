@@ -1,6 +1,6 @@
 @php
     $results = $report['results'];
-    $label = $surveyType === 'skm' ? 'IKM' : 'IPAK';
+    $label = $surveyTypes[$surveyType]['index'] ?? 'IKM';
     $grid = 'display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))';
 @endphp
 
@@ -8,6 +8,9 @@
     <x-filament::tabs>
         <x-filament::tabs.item :active="$surveyType === 'skm'" wire:click="$set('type', 'skm')" icon="heroicon-m-face-smile">
             SKM (Kepuasan Masyarakat)
+        </x-filament::tabs.item>
+        <x-filament::tabs.item :active="$surveyType === 'spkp'" wire:click="$set('type', 'spkp')" icon="heroicon-m-star">
+            SPKP (Persepsi Kualitas Pelayanan)
         </x-filament::tabs.item>
         <x-filament::tabs.item :active="$surveyType === 'spak'" wire:click="$set('type', 'spak')" icon="heroicon-m-shield-check">
             SPAK (Persepsi Anti Korupsi)

@@ -39,7 +39,10 @@ class SurveyResponsesExport implements WithMultipleSheets
         // Sheet 3: SKM Responses
         $sheets[] = new SKMResponsesSheet($this->startDate, $this->endDate, $this->editionId);
 
-        // Sheet 4: SPAK Responses
+        // Sheet 4: SPKP Responses (own questions, kept apart from SKM)
+        $sheets[] = new SPKPResponsesSheet($this->startDate, $this->endDate, $this->editionId);
+
+        // Sheet 5: SPAK Responses
         $sheets[] = new SPAKResponsesSheet($this->startDate, $this->endDate, $this->editionId);
 
         return $sheets;
@@ -81,12 +84,17 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
         $totalSkmCount = 0;
         $totalSpakScore = 0;
         $maxSpakScore = 0;
+        $totalSpkpScore = 0;
+        $totalSpkpCount = 0;
 
         foreach ($responses as $response) {
             foreach ($response->answers as $answer) {
                 if ($answer->question->type === 'skm') {
                     $totalSkmScore += $this->getAnswerValue($answer->selected_option);
                     $totalSkmCount++;
+                } elseif ($answer->question->type === 'spkp' && $answer->rating_value) {
+                    $totalSpkpScore += $answer->rating_value;
+                    $totalSpkpCount++;
                 } elseif ($answer->question->type === 'spak') {
                     $totalSpakScore += $this->getAnswerValue($answer->selected_option);
                     $maxSpakScore += 4;
@@ -96,6 +104,7 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
 
         $ikm = $totalSkmCount > 0 ? ($totalSkmScore / $totalSkmCount) * 25 : 0;
         $ipak = $maxSpakScore > 0 ? ($totalSpakScore / $maxSpakScore) * 100 : 0;
+        $ipkp = $totalSpkpCount > 0 ? ($totalSpkpScore / $totalSpkpCount) * 25 : 0;
 
         $data = collect([
             ['Metrik', 'Nilai'],
@@ -104,6 +113,10 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
             ['INDEKS KEPUASAN MASYARAKAT (IKM)', ''],
             ['Skor IKM', number_format($ikm, 2)],
             ['Kategori IKM', $this->getIKMCategory($ikm)],
+            ['', ''],
+            ['INDEKS PERSEPSI KUALITAS PELAYANAN (IPKP)', ''],
+            ['Skor IPKP', $totalSpkpCount > 0 ? number_format($ipkp, 2) : '-'],
+            ['Kategori IPKP', $totalSpkpCount > 0 ? $this->getIKMCategory($ipkp) : 'Belum ada data'],
             ['', ''],
             ['INDEKS PERSEPSI ANTI KORUPSI (IPAK)', ''],
             ['Skor IPAK', number_format($ipak, 2)],
@@ -134,8 +147,9 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
             1 => ['font' => ['bold' => true, 'size' => 14]],
             2 => ['font' => ['bold' => true]],
             4 => ['font' => ['bold' => true, 'color' => ['rgb' => '10B981']]],
-            8 => ['font' => ['bold' => true, 'color' => ['rgb' => 'FBBF24']]],
-            12 => ['font' => ['bold' => true]],
+            8 => ['font' => ['bold' => true, 'color' => ['rgb' => '3B82F6']]],
+            12 => ['font' => ['bold' => true, 'color' => ['rgb' => 'FBBF24']]],
+            16 => ['font' => ['bold' => true]],
         ];
     }
 
@@ -332,6 +346,9 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
     protected $endDate;
     protected $editionId;
 
+    /** survey_questions.type shown on this sheet */
+    protected string $type = 'spak';
+
     public function __construct($startDate, $endDate, $editionId)
     {
         $this->startDate = $startDate;
@@ -354,13 +371,13 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
         }
 
         return $query->with(['answers.question' => function ($query) {
-            $query->where('type', 'spak')->orderBy('order');
+            $query->where('type', $this->type)->orderBy('order');
         }])->get();
     }
 
     public function headings(): array
     {
-        $spakQuestions = SurveyQuestion::where('type', 'spak')
+        $spakQuestions = SurveyQuestion::where('type', $this->type)
             ->orderBy('order')
             ->pluck('question')
             ->toArray();
@@ -376,7 +393,7 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
         ];
 
         $spakAnswers = $response->answers->filter(function ($answer) {
-            return $answer->question && $answer->question->type === 'spak';
+            return $answer->question && $answer->question->type === $this->type;
         })->sortBy('question.order');
 
         foreach ($spakAnswers as $answer) {
@@ -395,6 +412,24 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
     {
         return [
             1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => 'FBBF24']]],
+        ];
+    }
+}
+
+// SPKP Responses Sheet: same layout as SPAK, own questions
+class SPKPResponsesSheet extends SPAKResponsesSheet
+{
+    protected string $type = 'spkp';
+
+    public function title(): string
+    {
+        return 'Data SPKP';
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        return [
+            1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '3B82F6']]],
         ];
     }
 }

@@ -14,12 +14,12 @@ use Filament\Tables\Table;
 
 /**
  * Questions of the public satisfaction survey: respondent identity, SKM
- * (IKM) and SPAK (IPAK). Every SKM/SPAK question belongs to an unsur and is
+ * (IKM), SPKP (IPKP) and SPAK (IPAK). Every rated question belongs to an unsur and is
  * answered on a four-point scale (Permenpan RB 14/2017).
  */
 class SurveyQuestionResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\SurveyManagersOnly;
 
     protected static ?string $model = SurveyQuestion::class;
 
@@ -40,6 +40,7 @@ class SurveyQuestionResource extends Resource
     public const TYPES = [
         'identity' => 'Identitas responden',
         'skm' => 'SKM (kepuasan)',
+        'spkp' => 'SPKP (persepsi kualitas pelayanan)',
         'spak' => 'SPAK (anti korupsi)',
     ];
 
@@ -67,8 +68,8 @@ class SurveyQuestionResource extends Resource
                     Forms\Components\Select::make('unsur_id')
                         ->label('Unsur')
                         ->options(fn (Get $get) => SurveyUnsur::where('survey_type', $get('type'))->orderBy('order')->orderBy('id')->pluck('name', 'id'))
-                        ->visible(fn (Get $get) => in_array($get('type'), ['skm', 'spak'], true))
-                        ->required(fn (Get $get) => in_array($get('type'), ['skm', 'spak'], true)),
+                        ->visible(fn (Get $get) => in_array($get('type'), \App\Models\Survey::ratedTypes(), true))
+                        ->required(fn (Get $get) => in_array($get('type'), \App\Models\Survey::ratedTypes(), true)),
                     Forms\Components\Textarea::make('question')
                         ->label('Pertanyaan')
                         ->required()
@@ -90,7 +91,7 @@ class SurveyQuestionResource extends Resource
                     Forms\Components\TagsInput::make('options')
                         ->label('Pilihan jawaban')
                         ->placeholder('Ketik lalu tekan Enter')
-                        ->helperText(fn (Get $get) => in_array($get('type'), ['skm', 'spak'], true)
+                        ->helperText(fn (Get $get) => in_array($get('type'), \App\Models\Survey::ratedTypes(), true)
                             ? 'Isi empat pilihan dari yang terburuk (nilai 1) sampai yang terbaik (nilai 4).'
                             : null)
                         ->visible(fn (Get $get) => in_array($get('field_type'), ['radio', 'select'], true))
@@ -106,7 +107,7 @@ class SurveyQuestionResource extends Resource
     public static function syncSurveyType(array $data): array
     {
         $data['survey_type'] = $data['type'] ?? null;
-        if (! in_array($data['type'] ?? null, ['skm', 'spak'], true)) {
+        if (! in_array($data['type'] ?? null, \App\Models\Survey::ratedTypes(), true)) {
             $data['unsur_id'] = null;
         }
 
@@ -123,6 +124,7 @@ class SurveyQuestionResource extends Resource
                     ->formatStateUsing(fn (?string $state) => self::TYPES[$state] ?? $state)
                     ->color(fn (?string $state) => match ($state) {
                         'skm' => 'success',
+                        'spkp' => 'primary',
                         'spak' => 'warning',
                         default => 'info',
                     }),

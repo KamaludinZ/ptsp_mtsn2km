@@ -30,7 +30,7 @@ class SurveyApiTest extends TestCase
         $this->seed();
     }
 
-    public function test_structure_lists_the_three_steps_of_the_open_edition(): void
+    public function test_structure_lists_the_steps_of_the_open_edition(): void
     {
         $edition = SurveyEdition::current();
         $this->assertNotNull($edition);
@@ -38,7 +38,8 @@ class SurveyApiTest extends TestCase
         $response = $this->getJson('/api/publik/survei')->assertOk()->assertJsonPath('edisi.id', $edition->id);
         $steps = collect($response->json('langkah'));
 
-        $this->assertSame(['identitas', 'skm', 'spak'], $steps->pluck('kunci')->all());
+        $this->assertSame(['identitas', 'skm', 'spkp', 'spak'], $steps->pluck('kunci')->all());
+        $this->assertCount(9, $steps[2]['pertanyaan']);
         $this->assertCount(SurveyQuestion::active()->byType('skm')->count(), $steps[1]['pertanyaan']);
 
         SurveyQuestion::byType('skm')->first()->update(['is_active' => false]);
@@ -74,6 +75,7 @@ class SurveyApiTest extends TestCase
         $this->postJson('/api/publik/survei', [
             'identitas' => $this->answers('identity'),
             'skm' => $this->answers('skm'),
+            'spkp' => $this->answers('spkp'),
             'spak' => $this->answers('spak'),
             'saran' => 'Pertahankan pelayanan.',
         ])->assertCreated();
@@ -91,7 +93,7 @@ class SurveyApiTest extends TestCase
         $skm = $this->answers('skm');
         $skm[array_key_first($skm)] = 'Bukan pilihan';
 
-        $this->postJson('/api/publik/survei', ['identitas' => $this->answers('identity'), 'skm' => $skm, 'spak' => $this->answers('spak')])
+        $this->postJson('/api/publik/survei', ['identitas' => $this->answers('identity'), 'skm' => $skm, 'spkp' => $this->answers('spkp'), 'spak' => $this->answers('spak')])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('skm.' . array_key_first($skm));
     }
@@ -160,7 +162,7 @@ class SurveyApiTest extends TestCase
     public function test_report_aggregates_index_and_quality_grade(): void
     {
         // One respondent answering every SKM question with the best option scores IKM 100.
-        $this->postJson('/api/publik/survei', ['identitas' => $this->answers('identity'), 'skm' => $this->answers('skm'), 'spak' => $this->answers('spak')])->assertCreated();
+        $this->postJson('/api/publik/survei', ['identitas' => $this->answers('identity'), 'skm' => $this->answers('skm'), 'spkp' => $this->answers('spkp'), 'spak' => $this->answers('spak')])->assertCreated();
         Sanctum::actingAs(User::where('email', 'pengawas@mtsn2malang.sch.id')->firstOrFail());
 
         $this->getJson('/api/survei/laporan?jenis=skm&periode=month&edisi=' . SurveyEdition::current()->id)

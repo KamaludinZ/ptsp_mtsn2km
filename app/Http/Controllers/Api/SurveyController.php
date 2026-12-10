@@ -17,10 +17,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
-/** Survei SKM & SPAK for kiosks and apps: the same three steps as the web form. */
+/** Survei SKM, SPKP & SPAK for kiosks and apps: the same steps as the web form. */
 class SurveyController extends Controller
 {
-    /** GET /api/publik/survei: the open edition and its steps (identitas, skm, spak). */
+    /** GET /api/publik/survei: the open edition and its steps (identitas, skm, spkp, spak). */
     public function structure(): JsonResponse
     {
         if (! $edition = SurveyEdition::current()) {
@@ -36,6 +36,8 @@ class SurveyController extends Controller
                 'pilihan' => $q->options ?: null,
                 'unsur' => $q->unsur?->name,
             ])->values();
+        $spkp = $step('spkp');
+        $hasSpkp = $spkp->isNotEmpty();
 
         return response()->json([
             'edisi' => [
@@ -50,6 +52,7 @@ class SurveyController extends Controller
             'langkah' => [
                 ['kunci' => 'identitas', 'judul' => 'Identitas Responden', 'pertanyaan' => $step('identity')],
                 ['kunci' => 'skm', 'judul' => 'Survei Kepuasan Masyarakat', 'pertanyaan' => $step('skm')],
+                ...($hasSpkp ? [['kunci' => 'spkp', 'judul' => 'Survei Persepsi Kualitas Pelayanan', 'petunjuk' => 'Pilih satu jawaban yang paling sesuai dengan pengalaman Anda.', 'pertanyaan' => $spkp]] : []),
                 ['kunci' => 'spak', 'judul' => 'Survei Persepsi Anti Korupsi', 'pertanyaan' => $step('spak')],
             ],
         ])->setPublic()->setMaxAge(120);
@@ -57,7 +60,7 @@ class SurveyController extends Controller
 
     /**
      * POST /api/publik/survei: a completed survey in one go.
-     * identitas{question id: answer}, skm{...}, spak{...}, saran
+     * identitas{question id: answer}, skm{...}, spkp{...}, spak{...}, saran
      */
     public function submit(Request $request, SurveySubmission $surveys): JsonResponse
     {
@@ -69,9 +72,11 @@ class SurveyController extends Controller
         $data = $request->validate([
             'identitas' => ['required', 'array'],
             'skm' => ['required', 'array'],
+            // SPKP is a step while it has active questions.
+            'spkp' => [SurveyQuestion::active()->byType('spkp')->exists() ? 'required' : 'nullable', 'array'],
             'spak' => ['required', 'array'],
             'saran' => ['nullable', 'string', 'max:1000'],
-        ] + $identityRules + SurveySubmission::ratingRules('skm', 'skm') + SurveySubmission::ratingRules('spak', 'spak'), SurveySubmission::MESSAGES, $attributes);
+        ] + $identityRules + SurveySubmission::ratingRules('skm', 'skm') + SurveySubmission::ratingRules('spkp', 'spkp') + SurveySubmission::ratingRules('spak', 'spak'), SurveySubmission::MESSAGES, $attributes);
 
         $surveys->save(
             $edition,
@@ -81,6 +86,7 @@ class SurveyController extends Controller
             $data['saran'] ?? null,
             $request->user()?->id,
             $request->ip(),
+            SurveySubmission::only('spkp', $data['spkp'] ?? []),
         );
 
         return response()->json(['pesan' => 'Terima kasih, survei Anda tersimpan.'], 201);
@@ -170,13 +176,13 @@ class SurveyController extends Controller
         ];
     }
 
-    /** GET /api/survei/laporan?jenis=skm|spak&periode=month|last_month|quarter|year|all&edisi=&format=json|pdf|xlsx */
+    /** GET /api/survei/laporan?jenis=skm|spkp|spak&periode=month|last_month|quarter|year|all&edisi=&format=json|pdf|xlsx */
     public function report(Request $request)
     {
         abort_unless(SurveyReport::canAccess(), 403);
 
         $filters = $request->validate([
-            'jenis' => ['nullable', Rule::in(['skm', 'spak'])],
+            'jenis' => ['nullable', Rule::in(\App\Models\Survey::ratedTypes())],
             'periode' => ['nullable', Rule::in(array_keys(SurveyReport::PERIODS))],
             'edisi' => ['nullable', 'integer', 'exists:survey_editions,id'],
             'format' => ['nullable', Rule::in(['json', 'pdf', 'xlsx'])],

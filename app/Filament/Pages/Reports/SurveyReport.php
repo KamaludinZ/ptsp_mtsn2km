@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Reports;
 
 use App\Exports\SurveyResponsesExport;
+use App\Models\Survey;
 use App\Models\SurveyEdition;
 use App\Support\RoleAccess;
 use App\Support\ServiceMetrics;
@@ -17,7 +18,7 @@ use Livewire\Attributes\Url;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
- * SKM (IKM) and SPAK (IPAK) results for a chosen period and survey edition
+ * SKM (IKM), SPKP (IPKP) and SPAK (IPAK) results for a chosen period and survey edition
  * (the current month by default), following Permenpan RB 14/2017, with
  * respondent demographics and the quarterly archives. Printable and
  * downloadable as Excel.
@@ -28,9 +29,9 @@ class SurveyReport extends Page
 
     protected static ?string $navigationGroup = 'Pengawasan';
 
-    protected static ?string $navigationLabel = 'Laporan SKM & SPAK';
+    protected static ?string $navigationLabel = 'Laporan Survei';
 
-    protected static ?string $title = 'Laporan SKM & SPAK';
+    protected static ?string $title = 'Laporan Survei';
 
     protected static ?string $slug = 'laporan-survei';
 
@@ -137,21 +138,22 @@ class SurveyReport extends Page
 
     public function updatedType(): void
     {
-        if (! in_array($this->type, ['skm', 'spak'], true)) {
+        if (! array_key_exists($this->type, Survey::RATED)) {
             $this->type = 'skm';
         }
     }
 
     protected function getViewData(): array
     {
-        $type = in_array($this->type, ['skm', 'spak'], true) ? $this->type : 'skm';
+        $type = array_key_exists($this->type, Survey::RATED) ? $this->type : 'skm';
         [$from, $to] = $this->range();
         $reports = new SurveyReports($from, $to, $this->edition ? (int) $this->edition : null);
-        $report = $type === 'skm' ? $reports->skm() : $reports->spak();
+        $report = $reports->forType($type);
         $index = $report['results']['average'] ? round($report['results']['average'] * 25, 2) : null;
 
         return [
             'surveyType' => $type,
+            'surveyTypes' => Survey::RATED,
             'periods' => self::PERIODS,
             'editions' => SurveyEdition::orderByDesc('year')->orderByDesc('id')->pluck('name', 'id'),
             'periodLabel' => $this->periodLabel(),

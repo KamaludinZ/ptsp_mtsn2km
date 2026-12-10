@@ -50,12 +50,14 @@ Route::redirect('/whistleblowing', '/complaints?tab=whistleblowing', 301);
 Route::post('/whistleblowing', [SupervisionController::class, 'submitWhistleblowing'])->middleware('throttle:public-forms')->name('supervision.whistleblowing.submit');
 Route::get('/whistleblowing/success/{complaintNumber}', [SupervisionController::class, 'whistleblowingSuccess'])->name('supervision.whistleblowing.success');
 
-// Satisfaction survey (SKM/SPAK)
+// Satisfaction survey (identitas → SKM → SPKP → SPAK)
 Route::prefix('survey')->name('survey.')->group(function () {
     Route::get('/', [SurveyController::class, 'showForm'])->name('form');
     Route::post('/step1', [SurveyController::class, 'storeStep1'])->middleware('throttle:public-forms')->name('step1.store');
     Route::get('/step2', [SurveyController::class, 'showStep2'])->name('step2');
     Route::post('/step2', [SurveyController::class, 'storeStep2'])->middleware('throttle:public-forms')->name('step2.store');
+    Route::get('/spkp', [SurveyController::class, 'showSpkp'])->name('spkp');
+    Route::post('/spkp', [SurveyController::class, 'storeSpkp'])->middleware('throttle:public-forms')->name('spkp.store');
     Route::get('/step3', [SurveyController::class, 'showStep3'])->name('step3');
     Route::post('/step3', [SurveyController::class, 'storeStep3'])->middleware('throttle:public-forms')->name('step3.store');
     Route::get('/success', [SurveyController::class, 'success'])->name('success');

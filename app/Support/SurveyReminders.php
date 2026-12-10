@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Pengingat survei: completed requests whose applicant has not rated the
- * service yet (SKM/SPAK), and the reminder staff can send them. One
+ * service yet (SKM/SPKP/SPAK), and the reminder staff can send them. One
  * reminder per request per day, so an applicant is never flooded.
  */
 class SurveyReminders

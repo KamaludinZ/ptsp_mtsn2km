@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 /**
  * Pengingat survei otomatis (setiap pagi): pemohon yang permohonannya
- * selesai tetapi belum mengisi SKM/SPAK diingatkan pada hari ke-1 dan ke-7
+ * selesai tetapi belum mengisi SKM/SPKP/SPAK diingatkan pada hari ke-1 dan ke-7
  * setelah selesai, lewat kanal notifikasi yang aktif. Satu pengingat per
  * permohonan per hari (SurveyReminders::COOLDOWN_HOURS).
  */
@@ -20,7 +20,7 @@ class RemindSurveys extends Command
 
     protected $signature = 'surveys:remind';
 
-    protected $description = 'Ingatkan pemohon yang belum mengisi survei SKM/SPAK (hari ke-1 dan ke-7 setelah selesai)';
+    protected $description = 'Ingatkan pemohon yang belum mengisi survei SKM/SPKP/SPAK (hari ke-1 dan ke-7 setelah selesai)';
 
     public function handle(): int
     {
