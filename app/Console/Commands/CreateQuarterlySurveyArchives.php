@@ -18,7 +18,7 @@ class CreateQuarterlySurveyArchives extends Command
      * @var string
      */
     protected $signature = 'app:create-quarterly-survey-archives 
-                            {--type= : Survey type to archive (spak, skm)} 
+                            {--type= : Survey type to archive (skm, spkp, spak)} 
                             {--year= : Year to archive (defaults to current year)}
                             {--quarter= : Quarter to archive (Q1, Q2, Q3, Q4, all)}';
 
@@ -27,7 +27,7 @@ class CreateQuarterlySurveyArchives extends Command
      *
      * @var string
      */
-    protected $description = 'Create quarterly archives for SPAK/SKM survey results according to Permenpan No. 14 2017';
+    protected $description = 'Create quarterly archives for SKM/SPKP/SPAK survey results according to Permenpan No. 14 2017';
 
     /**
      * Execute the console command.

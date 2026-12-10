@@ -1,6 +1,6 @@
 @php
     $results = $report['results'];
-    $label = $surveyType === 'skm' ? 'IKM' : 'IPAK';
+    $label = $surveyTypes[$surveyType]['index'] ?? 'IKM';
     $grid = 'display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))';
 @endphp
 
@@ -8,6 +8,9 @@
     <x-filament::tabs>
         <x-filament::tabs.item :active="$surveyType === 'skm'" wire:click="$set('type', 'skm')" icon="heroicon-m-face-smile">
             SKM (Kepuasan Masyarakat)
+        </x-filament::tabs.item>
+        <x-filament::tabs.item :active="$surveyType === 'spkp'" wire:click="$set('type', 'spkp')" icon="heroicon-m-star">
+            SPKP (Persepsi Kualitas Pelayanan)
         </x-filament::tabs.item>
         <x-filament::tabs.item :active="$surveyType === 'spak'" wire:click="$set('type', 'spak')" icon="heroicon-m-shield-check">
             SPAK (Persepsi Anti Korupsi)
@@ -47,14 +50,14 @@
 
     <div style="{{ $grid }}">
         <x-filament::section>
-            <p class="text-sm text-gray-500 dark:text-gray-400">Indeks {{ $label }} {{ $periodLabel }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Nilai Konversi {{ $label }} (25–100) {{ $periodLabel }}</p>
             <p class="text-3xl font-bold text-primary-600">{{ $index !== null ? number_format($index, 2, ',', '.') : '–' }}</p>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ $grade ?? 'Belum ada data survei' }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Mutu pelayanan: {{ $grade ?? 'belum ada data survei' }}</p>
         </x-filament::section>
         <x-filament::section>
-            <p class="text-sm text-gray-500 dark:text-gray-400">Rata-rata nilai unsur (skala 1–4)</p>
-            <p class="text-3xl font-bold">{{ $results['average'] ? number_format($results['average'], 2, ',', '.') : '–' }}</p>
-            <p class="text-sm text-gray-500 dark:text-gray-400">Persentase {{ number_format($results['percentage'] ?? 0, 2, ',', '.') }}%</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Nilai Indeks {{ $label }} (1–4)</p>
+            <p class="text-3xl font-bold">{{ $indexValue !== null ? number_format($indexValue, 3, ',', '.') : '–' }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Σ (NRR per unsur × 1/jumlah unsur); konversi = indeks × 25</p>
         </x-filament::section>
         <x-filament::section>
             <p class="text-sm text-gray-500 dark:text-gray-400">Responden {{ $periodLabel }}</p>
@@ -70,17 +73,22 @@
             <table class="w-full text-start text-sm">
                 <thead>
                     <tr>
-                        <th class="text-start px-3 py-2">Pertanyaan</th>
+                        <th class="text-start px-3 py-2">Unsur / pertanyaan</th>
                         <th class="text-end px-3 py-2">Responden</th>
-                        <th class="text-end px-3 py-2">Rata-rata</th>
+                        <th class="text-end px-3 py-2">Nilai Indeks (1–4)</th>
+                        <th class="text-end px-3 py-2">Nilai Konversi (25–100)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-white/5">
                     @foreach ($results['scores'] as $score)
                         <tr>
-                            <td class="px-3 py-2">{{ $score['question'] }}</td>
+                            <td class="px-3 py-2">
+                                @if (! empty($score['unsur']))<span class="font-semibold">{{ $score['unsur'] }}</span><br>@endif
+                                {{ $score['question'] }}
+                            </td>
                             <td class="text-end px-3 py-2">{{ $score['total_responses'] }}</td>
                             <td class="text-end px-3 py-2 font-bold">{{ number_format($score['average_score'], 2, ',', '.') }}</td>
+                            <td class="text-end px-3 py-2">{{ number_format($score['converted_score'] ?? $score['average_score'] * 25, 2, ',', '.') }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -115,8 +123,8 @@
                     <tr>
                         <th class="text-start px-3 py-2">Triwulan</th>
                         <th class="text-end px-3 py-2">Responden</th>
-                        <th class="text-end px-3 py-2">Rata-rata</th>
-                        <th class="text-end px-3 py-2">Persentase</th>
+                        <th class="text-end px-3 py-2">Nilai Indeks (1–4)</th>
+                        <th class="text-end px-3 py-2">Nilai Konversi (25–100)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-white/5">
@@ -126,7 +134,7 @@
                             <td class="px-3 py-2">{{ $archive->quarter }} {{ $archive->year }}</td>
                             <td class="text-end px-3 py-2">{{ $values['total_respondents'] ?? '–' }}</td>
                             <td class="text-end px-3 py-2">{{ isset($values['average']) ? number_format($values['average'], 2, ',', '.') : '–' }}</td>
-                            <td class="text-end px-3 py-2">{{ isset($values['percentage']) ? number_format($values['percentage'], 2, ',', '.') . '%' : '–' }}</td>
+                            <td class="text-end px-3 py-2">{{ ! empty($values['average']) ? number_format($values['average'] * 25, 2, ',', '.') : '–' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

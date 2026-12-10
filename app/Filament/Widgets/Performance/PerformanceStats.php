@@ -51,6 +51,10 @@ class PerformanceStats extends StatsOverviewWidget
                 ->description($survey['ikm_grade'] ?? 'Belum ada data survei')
                 ->descriptionIcon('heroicon-m-face-smile')
                 ->color('success'),
+            Stat::make('IPKP (SPKP)', $survey['ipkp'] !== null ? number_format($survey['ipkp'], 2, ',', '.') : '–')
+                ->description($survey['ipkp_grade'] ?? 'Belum ada data survei')
+                ->descriptionIcon('heroicon-m-star')
+                ->color('primary'),
             Stat::make('IPAK (SPAK)', $survey['ipak'] !== null ? number_format($survey['ipak'], 2, ',', '.') : '–')
                 ->description($survey['ipak_grade'] ?? 'Belum ada data survei')
                 ->descriptionIcon('heroicon-m-shield-check')
@@ -60,7 +64,7 @@ class PerformanceStats extends StatsOverviewWidget
                 ->descriptionIcon('heroicon-m-chat-bubble-left-right')
                 ->color('warning'),
             Stat::make('Responden survei', $survey['respondents'])
-                ->description('Survei SKM & SPAK periode ini')
+                ->description('Survei SKM, SPKP & SPAK periode ini')
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('gray'),
         ];

@@ -129,7 +129,7 @@ return [
         'ringkas' => 'Ringkasan kinerja pelayanan: jumlah permohonan, tingkat penyelesaian, ketepatan waktu, indeks kepuasan (IKM/IPAK), dan pengaduan. Untuk pimpinan, pengawas, dan back office.',
         'langkah' => [
             'Pilih "Periode" di bagian atas halaman.',
-            'Baca kartu angka: Permohonan, Tingkat penyelesaian, Tepat waktu, Melewati target, IKM (SKM), IPAK (SPAK), Pengaduan tertangani, dan Responden survei.',
+            'Baca kartu angka: Permohonan, Tingkat penyelesaian, Tepat waktu, Melewati target, IKM (SKM), IPKP (SPKP), IPAK (SPAK), Pengaduan tertangani, dan Responden survei.',
             'Lihat tabel "Kinerja per layanan" dan grafik "Permohonan per status" untuk mengetahui layanan yang perlu perhatian.',
             'Periksa tabel "Melewati target waktu" lalu buka tiketnya untuk ditindaklanjuti.',
         ],
@@ -198,7 +198,7 @@ return [
     // ── Pengawasan ──────────────────────────────────────────────────────
 
     \App\Filament\Resources\ComplaintResource::class => [
-        'ringkas' => 'Tempat menindaklanjuti pengaduan masyarakat dan laporan whistleblowing (WBS). Dipakai administrator, Kepala Madrasah, dan Kepala TU.',
+        'ringkas' => 'Tempat menindaklanjuti pengaduan masyarakat dan laporan whistleblowing (WBS). Dipakai administrator, Kepala Madrasah, Kepala TU, dan Tim Pengaduan.',
         'langkah' => [
             'Pilih tab "Pengaduan" atau "Whistleblowing"; angka pada tab menunjukkan laporan baru.',
             'Saring menurut Status, Prioritas, atau Layanan terkait bila perlu, lalu klik "Buka" pada laporan.',
@@ -209,7 +209,7 @@ return [
     ],
 
     \App\Filament\Resources\SuggestionResource::class => [
-        'ringkas' => 'Kotak saran dari pengunjung situs. Dibaca oleh pimpinan dan administrator.',
+        'ringkas' => 'Kotak saran dari pengunjung situs. Dibaca oleh pimpinan, Tim Pengaduan, dan administrator.',
         'langkah' => [
             'Saring dengan "Status" untuk melihat saran Baru atau yang Sudah dibaca.',
             'Klik "Baca" untuk membuka isi saran.',
@@ -219,9 +219,9 @@ return [
     ],
 
     \App\Filament\Pages\Reports\SurveyReport::class => [
-        'ringkas' => 'Hasil Survei Kepuasan Masyarakat (SKM) dan Survei Persepsi Anti Korupsi (SPAK): indeks, nilai per pertanyaan, dan demografi responden. Untuk pimpinan, pengawas, dan administrator.',
+        'ringkas' => 'Hasil Survei Kepuasan Masyarakat (SKM), Survei Persepsi Kualitas Pelayanan (SPKP), dan Survei Persepsi Anti Korupsi (SPAK): indeks, nilai per pertanyaan, dan demografi responden. Untuk pimpinan, pengawas, Tim Survei, dan administrator.',
         'langkah' => [
-            'Pilih tab "SKM (Kepuasan Masyarakat)" atau "SPAK (Persepsi Anti Korupsi)".',
+            'Pilih tab "SKM (Kepuasan Masyarakat)", "SPKP (Persepsi Kualitas Pelayanan)", atau "SPAK (Persepsi Anti Korupsi)".',
             'Pilih "Periode" dan "Edisi survei" (atau "Semua edisi").',
             'Baca indeks dan jumlah responden, lalu bagian "Nilai per pertanyaan" dan "Demografi responden".',
             'Lihat bagian "Arsip triwulan" untuk rekap yang sudah diarsipkan.',
@@ -230,19 +230,20 @@ return [
     ],
 
     \App\Filament\Pages\Reports\SurveyRespondents::class => [
-        'ringkas' => 'Daftar pemohon yang sudah mengisi survei kepuasan, dan permohonan selesai yang belum dinilai. Untuk pimpinan, pengawas, dan administrator.',
+        'ringkas' => 'Daftar pemohon yang sudah mengisi survei kepuasan, dan permohonan selesai yang belum dinilai. Untuk pimpinan, pengawas, Tim Survei, dan administrator.',
         'langkah' => [
             'Tab "Sudah mengisi" menampilkan setiap pengisian survei (Diisi, Survei, Edisi, Responden, Tiket, Saran); saring menurut Survei, Edisi, atau tanggal.',
             'Tab "Belum mengisi" menampilkan permohonan selesai yang belum dinilai pemohonnya.',
-            'Di tab "Belum mengisi", klik "Kirim pengingat" pada baris, atau centang beberapa baris lalu "Kirim pengingat" sekaligus.',
+            'Di tab "Belum mengisi", klik "Kirim link survei" pada baris permohonan yang sudah selesai, atau centang beberapa baris lalu "Kirim link / pengingat" sekaligus.',
+            'Kolom "Link & pengingat" menunjukkan apakah link sudah dikirim dan sudah berapa pengingat (maksimal 3); kolom "Pesan terakhir" menunjukkan tanggal pengingat berikutnya.',
         ],
-        'tips' => 'Pengingat dikirim lewat kanal notifikasi yang aktif, paling sering sekali sehari per permohonan.',
+        'tips' => 'Bila belum diisi, pengingat dikirim otomatis setiap 3 hari sejak pesan terakhir, paling banyak 3 kali. Bila petugas belum mengirim link, sistem mengirimnya sehari setelah layanan selesai.',
     ],
 
     \App\Filament\Pages\Reports\SurveyArchives::class => [
-        'ringkas' => 'Arsip rekap SKM dan SPAK per triwulan. Angka arsip tidak berubah meski pertanyaan survei diperbarui.',
+        'ringkas' => 'Arsip rekap SKM, SPKP, dan SPAK per triwulan. Angka arsip tidak berubah meski pertanyaan survei diperbarui.',
         'langkah' => [
-            'Saring menurut "Survei" (SKM/SPAK) dan "Tahun".',
+            'Saring menurut "Survei" (SKM/SPKP/SPAK) dan "Tahun".',
             'Baca kolom Triwulan, Periode, Responden, Nilai rata-rata, dan Indeks.',
             'Klik "Rincian" untuk melihat nilai per pertanyaan pada triwulan tersebut.',
         ],
@@ -307,7 +308,7 @@ return [
     // ── Manajemen Survey ────────────────────────────────────────────────
 
     \App\Filament\Resources\SurveyEditionResource::class => [
-        'ringkas' => 'Edisi survei per triwulan. Jawaban survei dicatat pada edisi yang sedang aktif. Dikelola administrator.',
+        'ringkas' => 'Edisi survei per triwulan. Jawaban survei dicatat pada edisi yang sedang aktif. Dikelola administrator dan Tim Survei.',
         'langkah' => [
             'Klik tombol "Buat" di kanan atas.',
             'Pilih "Triwulan", isi "Tahun" dan "Keterangan".',
@@ -317,7 +318,7 @@ return [
     ],
 
     \App\Filament\Resources\SurveyQuestionResource::class => [
-        'ringkas' => 'Daftar pertanyaan survei SKM dan SPAK yang diisi pemohon. Dikelola administrator.',
+        'ringkas' => 'Daftar pertanyaan survei SKM, SPKP, dan SPAK yang diisi pemohon. Dikelola administrator dan Tim Survei.',
         'langkah' => [
             'Klik tombol "Buat" di kanan atas.',
             'Pilih "Bagian survei" dan "Unsur", lalu tulis "Pertanyaan".',
@@ -328,7 +329,7 @@ return [
     ],
 
     \App\Filament\Resources\SurveyUnsurResource::class => [
-        'ringkas' => 'Unsur penilaian survei (mis. unsur SKM sesuai Permenpan RB) yang menjadi pengelompokan pertanyaan. Dikelola administrator.',
+        'ringkas' => 'Unsur penilaian survei (mis. unsur SKM sesuai Permenpan RB) yang menjadi pengelompokan pertanyaan, termasuk sembilan indikator SPKP. Dikelola administrator dan Tim Survei.',
         'langkah' => [
             'Klik tombol "Buat" di kanan atas.',
             'Pilih "Survei", isi "Kode", "Nama unsur", "Urutan", dan "Keterangan".',

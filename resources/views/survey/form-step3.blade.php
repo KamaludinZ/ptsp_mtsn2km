@@ -18,7 +18,7 @@
             <!-- Progress Indicator -->
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="text-muted small">Tahap 3 dari 3 - Tahap Terakhir!</span>
+                    <span class="text-muted small">Tahap {{ $hasSpkp ? 4 : 3 }} dari {{ $hasSpkp ? 4 : 3 }} - Tahap Terakhir!</span>
                     <span class="text-muted small">100%</span>
                 </div>
                 <div class="progress" style="height: 8px;">
@@ -32,7 +32,7 @@
                 <div class="card-header bg-warning text-dark">
                     <h5 class="mb-0">
                         <i class="fas fa-gavel me-2"></i>
-                        Tahap 3: Survei Persepsi Anti Korupsi (SPAK)
+                        Tahap {{ $hasSpkp ? 4 : 3 }}: Survei Persepsi Anti Korupsi (SPAK)
                     </h5>
                 </div>
                 <div class="card-body p-4">
@@ -93,7 +93,7 @@
                         <hr class="my-4">
 
                         <div class="d-flex justify-content-between align-items-center">
-                            <a href="{{ route('survey.step2') }}" class="btn btn-outline-secondary">
+                            <a href="{{ route($hasSpkp ? 'survey.spkp' : 'survey.step2') }}" class="btn btn-outline-secondary">
                                 <i class="fas fa-arrow-left me-2"></i>Kembali
                             </a>
                             <button type="submit" class="btn btn-warning text-dark">

@@ -7,7 +7,7 @@ use App\Models\SurveyQuestion;
 use Carbon\CarbonInterface;
 
 /**
- * SKM (IKM) and SPAK (IPAK) reports for a period (the current month unless
+ * SKM (IKM), SPKP (IPKP) and SPAK (IPAK) reports for a period (the current month unless
  * given) and optionally one survey edition, following the Permenpan RB
  * 14/2017 methodology, plus the respondent demographics.
  */
@@ -33,6 +33,22 @@ class SurveyReports
         return $this->getCurrentMonthSpakData();
     }
 
+    /** Survei Persepsi Kualitas Pelayanan: same 1-4 method as SKM, own questions. */
+    public function spkp(): array
+    {
+        return $this->ratedData('spkp');
+    }
+
+    /** The report of one rated survey part (skm, spkp or spak). */
+    public function forType(string $type): array
+    {
+        return match ($type) {
+            'spak' => $this->spak(),
+            'spkp' => $this->spkp(),
+            default => $this->skm(),
+        };
+    }
+
     /** Quarterly archives of one survey type, newest year first. */
     public function archives(string $type)
     {
@@ -45,8 +61,13 @@ class SurveyReports
 
     public function getCurrentMonthSkmData()
     {
-        // Get SKM questions
-        $skmQuestions = SurveyQuestion::where('survey_type', 'skm')
+        return $this->ratedData('skm');
+    }
+
+    private function ratedData(string $type): array
+    {
+        // Get the questions of this survey part
+        $skmQuestions = SurveyQuestion::where('survey_type', $type)
             ->with('unsur')
             ->get();
 
@@ -54,7 +75,7 @@ class SurveyReports
         $currentResponses = \DB::table('survey_responses as sr')
             ->join('survey_answers as sa', 'sr.id', '=', 'sa.survey_response_id')
             ->join('survey_questions as sq', 'sa.survey_question_id', '=', 'sq.id')
-            ->where('sq.survey_type', 'skm')
+            ->where('sq.survey_type', $type)
             ->whereBetween('sr.created_at', [$this->from, $this->to])
             ->when($this->editionId, fn ($q) => $q->where('sr.survey_edition_id', $this->editionId))
             ->select('sr.id as response_id', 'sr.created_at', 'sq.id as question_id', 'sq.question', 'sq.type', 'sq.category', 'sa.answer_text', 'sa.rating_value', 'sa.selected_option')
@@ -80,6 +101,7 @@ class SurveyReports
             'total_respondents' => $responses->pluck('response_id')->unique()->count(),
             'scores' => [],
             'average' => 0,
+            'converted' => null,
             'percentage' => 0
         ];
 
@@ -105,8 +127,11 @@ class SurveyReports
                 $avgScore = $questionScores->avg() ?? 0;
                 
                 $results['scores'][] = [
+                    'unsur' => $question->unsur?->name,
                     'question' => $question->question,
+                    // NRR unsur (1-4) and its conversion (25-100)
                     'average_score' => round($avgScore, 2),
+                    'converted_score' => round($avgScore * 25, 2),
                     'total_responses' => $questionScores->count()
                 ];
                 
@@ -116,6 +141,8 @@ class SurveyReports
         }
 
         if ($totalQuestions > 0) {
+            // Nilai indeks (1-4): sum of NRR x 1/number of unsur; nilai konversi = indeks x 25 (25-100).
+            $results['converted'] = round($totalScore / $totalQuestions * 25, 2);
             $results['average'] = round($totalScore / $totalQuestions, 2);
             
             // Convert to percentage based on 4-scale (minimum 1, maximum 4) according to Permenpan RB No. 14/2017
@@ -131,54 +158,7 @@ class SurveyReports
 
     public function getSkmDemographicDataForCurrentMonth()
     {
-        // Get demographic info from identity questions in survey responses
-        $identityAnswers = \DB::table('survey_responses as sr')
-            ->join('survey_answers as sa', 'sr.id', '=', 'sa.survey_response_id')
-            ->join('survey_questions as sq', 'sa.survey_question_id', '=', 'sq.id')
-            ->where('sq.survey_type', 'identity')
-            ->whereBetween('sr.created_at', [$this->from, $this->to])
-            ->when($this->editionId, fn ($q) => $q->where('sr.survey_edition_id', $this->editionId))
-            ->select('sq.question', 'sa.answer_text', 'sa.selected_option')
-            ->get();
-
-        // Group by demographic categories (age, education, job, service_type) - adjusted for SKM
-        $ageGroups = [];
-        $educationLevels = [];
-        $jobTypes = [];
-        $serviceTypes = [];
-        
-        foreach ($identityAnswers as $answer) {
-            $questionLower = strtolower($answer->question);
-            
-            if (str_contains($questionLower, 'umur') || str_contains($questionLower, 'age') || str_contains($questionLower, 'usia')) {
-                $ageValue = $answer->answer_text ?? $answer->selected_option;
-                if ($ageValue) {
-                    $ageGroups[$ageValue] = ($ageGroups[$ageValue] ?? 0) + 1;
-                }
-            } elseif (str_contains($questionLower, 'pendidikan') || str_contains($questionLower, 'education')) {
-                $educationValue = $answer->answer_text ?? $answer->selected_option;
-                if ($educationValue) {
-                    $educationLevels[$educationValue] = ($educationLevels[$educationValue] ?? 0) + 1;
-                }
-            } elseif (str_contains($questionLower, 'pekerjaan') || str_contains($questionLower, 'job') || str_contains($questionLower, 'profesi')) {
-                $jobValue = $answer->answer_text ?? $answer->selected_option;
-                if ($jobValue) {
-                    $jobTypes[$jobValue] = ($jobTypes[$jobValue] ?? 0) + 1;
-                }
-            } elseif (str_contains($questionLower, 'layan') || str_contains($questionLower, 'jenis')) {
-                $serviceValue = $answer->answer_text ?? $answer->selected_option;
-                if ($serviceValue) {
-                    $serviceTypes[$serviceValue] = ($serviceTypes[$serviceValue] ?? 0) + 1;
-                }
-            }
-        }
-
-        return [
-            'age_groups' => $ageGroups,
-            'education_levels' => $educationLevels,
-            'job_types' => $jobTypes,
-            'service_types' => $serviceTypes
-        ];
+        return $this->demographics();
     }
 
     public function getCurrentMonthSpakData()
@@ -218,6 +198,7 @@ class SurveyReports
             'total_respondents' => $responses->pluck('response_id')->unique()->count(),
             'scores' => [],
             'average' => 0,
+            'converted' => null,
             'percentage' => 0
         ];
 
@@ -243,8 +224,11 @@ class SurveyReports
                 $avgScore = $questionScores->avg() ?? 0;
                 
                 $results['scores'][] = [
+                    'unsur' => $question->unsur?->name,
                     'question' => $question->question,
+                    // NRR unsur (1-4) and its conversion (25-100)
                     'average_score' => round($avgScore, 2),
+                    'converted_score' => round($avgScore * 25, 2),
                     'total_responses' => $questionScores->count()
                 ];
                 
@@ -254,6 +238,8 @@ class SurveyReports
         }
 
         if ($totalQuestions > 0) {
+            // Nilai indeks (1-4): sum of NRR x 1/number of unsur; nilai konversi = indeks x 25 (25-100).
+            $results['converted'] = round($totalScore / $totalQuestions * 25, 2);
             $results['average'] = round($totalScore / $totalQuestions, 2);
             
             // Convert to percentage based on 4-scale (minimum 1, maximum 4) according to Permenpan RB No. 14/2017
@@ -269,45 +255,73 @@ class SurveyReports
 
     public function getDemographicDataForCurrentMonth()
     {
-        // Assuming demographics come from identity questions in survey responses
-        $identityAnswers = \DB::table('survey_responses as sr')
-            ->join('survey_answers as sa', 'sr.id', '=', 'sa.survey_response_id')
-            ->join('survey_questions as sq', 'sa.survey_question_id', '=', 'sq.id')
-            ->where('sq.survey_type', 'identity')
-            ->whereBetween('sr.created_at', [$this->from, $this->to])
-            ->when($this->editionId, fn ($q) => $q->where('sr.survey_edition_id', $this->editionId))
-            ->select('sq.question', 'sa.answer_text', 'sa.selected_option')
-            ->get();
+        return $this->demographics();
+    }
 
-        // Group by demographic categories (age, education, job, service_type)
-        $ageGroups = [];
-        $educationLevels = [];
-        $jobTypes = [];
-        $serviceTypes = [];
-        
-        foreach ($identityAnswers as $answer) {
-            $questionLower = strtolower($answer->question);
-            
-            if (str_contains($questionLower, 'umur') || str_contains($questionLower, 'age') || str_contains($questionLower, 'usia')) {
-                $ageGroups[$answer->answer_text ?? $answer->selected_option] = 
-                    ($ageGroups[$answer->answer_text ?? $answer->selected_option] ?? 0) + 1;
-            } elseif (str_contains($questionLower, 'pendidikan') || str_contains($questionLower, 'education')) {
-                $educationLevels[$answer->answer_text ?? $answer->selected_option] = 
-                    ($educationLevels[$answer->answer_text ?? $answer->selected_option] ?? 0) + 1;
-            } elseif (str_contains($questionLower, 'pekerjaan') || str_contains($questionLower, 'job') || str_contains($questionLower, 'profesi')) {
-                $jobTypes[$answer->answer_text ?? $answer->selected_option] = 
-                    ($jobTypes[$answer->answer_text ?? $answer->selected_option] ?? 0) + 1;
-            } elseif (str_contains($questionLower, 'layanan') || str_contains($questionLower, 'jenis layanan')) {
-                $serviceTypes[$answer->answer_text ?? $answer->selected_option] = 
-                    ($serviceTypes[$answer->answer_text ?? $answer->selected_option] ?? 0) + 1;
-            }
+    /**
+     * Which demographic an identity question describes, or null for one
+     * that is not a demographic (name, phone, e-mail, ticket number).
+     * Only questions with answer options count (free text is no demographic).
+     * "Jenis kelamin" is checked before "jenis layanan".
+     */
+    public static function demographicOf(string $question): ?string
+    {
+        $q = mb_strtolower($question);
+
+        return match (true) {
+            str_contains($q, 'tiket') || str_contains($q, 'nama') || str_contains($q, 'email') || str_contains($q, 'telepon') => null,
+            str_contains($q, 'kelamin') || str_contains($q, 'gender') => 'genders',
+            str_contains($q, 'usia') || str_contains($q, 'umur') || preg_match('/\bage\b/', $q) === 1 => 'age_groups',
+            str_contains($q, 'pendidikan') || str_contains($q, 'education') => 'education_levels',
+            str_contains($q, 'pekerjaan') || str_contains($q, 'profesi') || str_contains($q, 'job') => 'job_types',
+            str_contains($q, 'layanan') || str_contains($q, 'pelayanan') => 'service_types',
+            default => null,
+        };
+    }
+
+    /**
+     * Respondents per answer for each demographic (usia, jenis kelamin,
+     * pendidikan, pekerjaan, jenis layanan), counted from the identity
+     * questions in the period, in the order of each question's options.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function demographics(): array
+    {
+        $groups = array_fill_keys(array_keys(SurveyReportData::DEMOGRAPHICS), []);
+
+        $questions = SurveyQuestion::where('type', 'identity')->get(['id', 'question', 'options'])
+            ->mapWithKeys(fn (SurveyQuestion $q) => [$q->id => ['group' => self::demographicOf($q->question), 'options' => (array) $q->options]])
+            ->filter(fn (array $q) => $q['group'] !== null && $q['options'] !== []);
+
+        if ($questions->isEmpty()) {
+            return $groups;
         }
 
-        return [
-            'age_groups' => $ageGroups,
-            'education_levels' => $educationLevels,
-            'job_types' => $jobTypes,
-            'service_types' => $serviceTypes
-        ];
+        $answers = \DB::table('survey_responses as sr')
+            ->join('survey_answers as sa', 'sr.id', '=', 'sa.survey_response_id')
+            ->whereIn('sa.survey_question_id', $questions->keys())
+            ->whereBetween('sr.created_at', [$this->from, $this->to])
+            ->when($this->editionId, fn ($q) => $q->where('sr.survey_edition_id', $this->editionId))
+            ->selectRaw('sa.survey_question_id as question_id, coalesce(sa.selected_option, sa.answer_text) as value, count(distinct sr.id) as total')
+            ->groupBy('sa.survey_question_id', 'value')
+            ->get();
+
+        foreach ($answers as $row) {
+            $value = trim((string) $row->value);
+            if ($value === '') {
+                continue;
+            }
+            $group = $questions[$row->question_id]['group'];
+            $groups[$group][$value] = ($groups[$group][$value] ?? 0) + (int) $row->total;
+        }
+
+        // Listed in the order the respondent saw the options; other answers after them.
+        foreach ($questions->groupBy('group') as $group => $qs) {
+            $order = $qs->flatMap(fn (array $q) => $q['options'])->unique()->values()->flip();
+            uksort($groups[$group], fn ($a, $b) => [$order[$a] ?? PHP_INT_MAX, $a] <=> [$order[$b] ?? PHP_INT_MAX, $b]);
+        }
+
+        return $groups;
     }
 }

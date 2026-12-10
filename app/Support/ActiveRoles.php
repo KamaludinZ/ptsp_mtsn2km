@@ -56,6 +56,8 @@ class ActiveRoles
         'waka_sarpras' => 'Proses naskah hasil disposisi untuk unit sarana prasarana.',
         'tata_usaha' => 'Proses naskah hasil disposisi untuk unit tata usaha.',
         'penjamin_mutu' => 'Proses naskah hasil disposisi untuk unit penjaminan mutu.',
+        'tim_pengaduan' => 'Tindak lanjuti pengaduan masyarakat, saran masuk, dan laporan whistleblowing.',
+        'tim_survei' => 'Kelola survei SKM, SPKP, dan SPAK beserta laporan dan respondennya.',
     ];
 
     public const ICONS = [
@@ -65,6 +67,8 @@ class ActiveRoles
         'supervisor' => 'heroicon-o-eye',
         'back_office' => 'heroicon-o-inbox-stack',
         'front_desk' => 'heroicon-o-building-storefront',
+        'tim_pengaduan' => 'heroicon-o-megaphone',
+        'tim_survei' => 'heroicon-o-clipboard-document-list',
     ];
 
     /**
@@ -302,6 +306,8 @@ class ActiveRoles
             in_array($role, RoleAccess::LEADERSHIP, true) ? 'Pimpinan' : null,
             ...array_map(fn ($permission) => $labels[$permission] ?? null, RoleAccess::ROLE_PERMISSIONS[$role] ?? []),
             $role === 'admin' ? 'Manajemen Sistem' : null,
+            $role === 'tim_pengaduan' ? 'Pengaduan, Saran & WBS' : null,
+            $role === 'tim_survei' ? 'Manajemen Survei' : null,
         ]));
     }
 

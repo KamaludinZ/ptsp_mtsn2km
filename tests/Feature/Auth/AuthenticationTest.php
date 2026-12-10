@@ -63,7 +63,7 @@ class AuthenticationTest extends TestCase
             ->assertSee('Tiket Layanan')
             ->assertSee('Disposisi Masuk')
             ->assertSee('Pengaduan &amp; WBS', false)
-            ->assertSee('Laporan SKM &amp; SPAK', false)
+            ->assertSee('Laporan Survei')
             ->assertSee('Keamanan Sistem');
     }
 

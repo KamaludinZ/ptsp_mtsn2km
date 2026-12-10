@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Suggestions (saran) sent from the public complaints page. Read by the
- * school leadership; unlike complaints they need no follow-up workflow:
+ * complaint handlers (leadership and Tim Pengaduan); unlike complaints they need no follow-up workflow:
  * new, read, and answered. The answer is shown to the sender when tracking
  * the suggestion number; the internal note stays with the staff.
  */
@@ -42,7 +42,7 @@ class SuggestionResource extends Resource
     public static function can(string $action, ?Model $record = null): bool
     {
         return in_array($action, ['viewAny', 'view', 'update', 'delete', 'deleteAny'], true)
-            && (bool) auth()->user()?->hasAnyRole(RoleAccess::LEADERSHIP);
+            && (bool) auth()->user()?->hasAnyRole(RoleAccess::COMPLAINT_HANDLERS);
     }
 
     public static function getEloquentQuery(): Builder

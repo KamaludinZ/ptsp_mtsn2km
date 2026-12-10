@@ -33,25 +33,34 @@ class SurveyResponsesExport implements WithMultipleSheets
         // Sheet 1: Summary
         $sheets[] = new SurveySummarySheet($this->startDate, $this->endDate, $this->editionId);
 
-        // Sheet 2: Identity Responses
+        // Sheet 2: Nilai per unsur (indeks 1-4 and konversi 25-100)
+        $sheets[] = new UnsurScoresSheet($this->startDate, $this->endDate, $this->editionId);
+
+        // Sheet 3: Identity Responses
         $sheets[] = new IdentityResponsesSheet($this->startDate, $this->endDate, $this->editionId);
 
         // Sheet 3: SKM Responses
         $sheets[] = new SKMResponsesSheet($this->startDate, $this->endDate, $this->editionId);
 
-        // Sheet 4: SPAK Responses
+        // Sheet 4: SPKP Responses (own questions, kept apart from SKM)
+        $sheets[] = new SPKPResponsesSheet($this->startDate, $this->endDate, $this->editionId);
+
+        // Sheet 5: SPAK Responses
         $sheets[] = new SPAKResponsesSheet($this->startDate, $this->endDate, $this->editionId);
 
         return $sheets;
     }
 }
 
-// Summary Sheet
+// Summary Sheet: Nilai Indeks (1-4) and Nilai Konversi (25-100) of each survey, Permenpan RB 14/2017
 class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, ShouldAutoSize, WithStyles
 {
     protected $startDate;
     protected $endDate;
     protected $editionId;
+
+    /** Row numbers of the section headings, for styling. */
+    private array $headingRows = [];
 
     public function __construct($startDate, $endDate, $editionId)
     {
@@ -60,62 +69,51 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
         $this->editionId = $editionId;
     }
 
+    /** The same period and edition as the report page. */
+    public static function reports($startDate, $endDate, $editionId): \App\Support\SurveyReports
+    {
+        return new \App\Support\SurveyReports(
+            $startDate ? \Illuminate\Support\Carbon::parse($startDate)->startOfDay() : \Illuminate\Support\Carbon::create(2000),
+            $endDate ? \Illuminate\Support\Carbon::parse($endDate)->endOfDay() : now()->endOfDay(),
+            $editionId ? (int) $editionId : null,
+        );
+    }
+
     public function collection()
     {
-        $query = SurveyResponse::query();
+        $reports = self::reports($this->startDate, $this->endDate, $this->editionId);
+        $respondents = SurveyResponse::query()
+            ->when($this->editionId, fn ($q) => $q->where('survey_edition_id', $this->editionId))
+            ->when($this->startDate, fn ($q) => $q->whereDate('created_at', '>=', $this->startDate))
+            ->when($this->endDate, fn ($q) => $q->whereDate('created_at', '<=', $this->endDate))
+            ->count();
 
-        if ($this->editionId) {
-            $query->where('survey_edition_id', $this->editionId);
-        }
-        if ($this->startDate) {
-            $query->whereDate('completed_at', '>=', $this->startDate);
-        }
-        if ($this->endDate) {
-            $query->whereDate('completed_at', '<=', $this->endDate);
-        }
-
-        $responses = $query->with('answers.question')->get();
-
-        // Calculate IKM and IPAK
-        $totalSkmScore = 0;
-        $totalSkmCount = 0;
-        $totalSpakScore = 0;
-        $maxSpakScore = 0;
-
-        foreach ($responses as $response) {
-            foreach ($response->answers as $answer) {
-                if ($answer->question->type === 'skm') {
-                    $totalSkmScore += $this->getAnswerValue($answer->selected_option);
-                    $totalSkmCount++;
-                } elseif ($answer->question->type === 'spak') {
-                    $totalSpakScore += $this->getAnswerValue($answer->selected_option);
-                    $maxSpakScore += 4;
-                }
-            }
-        }
-
-        $ikm = $totalSkmCount > 0 ? ($totalSkmScore / $totalSkmCount) * 25 : 0;
-        $ipak = $maxSpakScore > 0 ? ($totalSpakScore / $maxSpakScore) * 100 : 0;
-
-        $data = collect([
+        $rows = [
             ['Metrik', 'Nilai'],
-            ['Total Responden', $responses->count()],
+            ['Total Responden', $respondents],
             ['', ''],
-            ['INDEKS KEPUASAN MASYARAKAT (IKM)', ''],
-            ['Skor IKM', number_format($ikm, 2)],
-            ['Kategori IKM', $this->getIKMCategory($ikm)],
-            ['', ''],
-            ['INDEKS PERSEPSI ANTI KORUPSI (IPAK)', ''],
-            ['Skor IPAK', number_format($ipak, 2)],
-            ['Kategori IPAK', $this->getIPAKCategory($ipak)],
-            ['', ''],
-            ['Periode Data', ''],
-            ['Tanggal Mulai', $this->startDate ?? 'Semua'],
-            ['Tanggal Akhir', $this->endDate ?? 'Semua'],
-            ['Tanggal Export', \App\Support\Formats::date(now()) . ' ' . now()->format('H:i:s')],
-        ]);
+        ];
 
-        return $data;
+        foreach (\App\Models\Survey::RATED as $type => $info) {
+            $results = $reports->forType($type)['results'];
+            $converted = $results['converted'] ?? null;
+            $this->headingRows[] = count($rows) + 2; // +1 heading row, +1 one-based
+            $rows[] = [mb_strtoupper($info['title']), ''];
+            $rows[] = ["Nilai Indeks {$info['index']} (1-4)", $converted !== null ? number_format($converted / 25, 3, ',', '.') : '-'];
+            $rows[] = ["Nilai Konversi {$info['index']} (25-100)", $converted !== null ? number_format($converted, 2, ',', '.') : '-'];
+            $rows[] = ['Mutu Pelayanan', \App\Support\ServiceMetrics::grade($converted) ?? 'Belum ada data'];
+            $rows[] = ['Responden', $results['total_respondents'] ?? 0];
+            $rows[] = ['', ''];
+        }
+
+        $this->headingRows[] = count($rows) + 2;
+        $rows[] = ['Periode Data', ''];
+        $rows[] = ['Tanggal Mulai', $this->startDate ?? 'Semua'];
+        $rows[] = ['Tanggal Akhir', $this->endDate ?? 'Semua'];
+        $rows[] = ['Metode', 'Permenpan RB No. 14 Tahun 2017: indeks = Σ (NRR per unsur × 1/jumlah unsur), konversi = indeks × 25'];
+        $rows[] = ['Tanggal Export', \App\Support\Formats::date(now()) . ' ' . now()->format('H:i:s')];
+
+        return collect($rows);
     }
 
     public function headings(): array
@@ -130,49 +128,58 @@ class SurveySummarySheet implements FromCollection, WithHeadings, WithTitle, Sho
 
     public function styles(Worksheet $sheet)
     {
-        return [
+        $styles = [
             1 => ['font' => ['bold' => true, 'size' => 14]],
             2 => ['font' => ['bold' => true]],
-            4 => ['font' => ['bold' => true, 'color' => ['rgb' => '10B981']]],
-            8 => ['font' => ['bold' => true, 'color' => ['rgb' => 'FBBF24']]],
-            12 => ['font' => ['bold' => true]],
         ];
+        foreach ($this->headingRows as $row) {
+            $styles[$row] = ['font' => ['bold' => true, 'color' => ['rgb' => '047857']]];
+        }
+
+        return $styles;
+    }
+}
+
+// Per-unsur Sheet: NRR (Nilai Indeks 1-4) and Nilai Konversi (25-100) of every question
+class UnsurScoresSheet implements FromCollection, WithHeadings, WithTitle, ShouldAutoSize, WithStyles
+{
+    public function __construct(protected $startDate, protected $endDate, protected $editionId)
+    {
     }
 
-    private function getAnswerValue($option)
+    public function collection()
     {
-        $valueMap = [
-            'Tidak Sesuai' => 1, 'Kurang Sesuai' => 2, 'Sesuai' => 3, 'Sangat Sesuai' => 4,
-            'Tidak Mudah' => 1, 'Kurang Mudah' => 2, 'Mudah' => 3, 'Sangat Mudah' => 4,
-            'Tidak Cepat' => 1, 'Kurang Cepat' => 2, 'Cepat' => 3, 'Sangat Cepat' => 4,
-            'Tidak Bagus' => 1, 'Kurang Bagus' => 2, 'Bagus' => 3, 'Sangat Bagus' => 4,
-            'Tidak Mampu' => 1, 'Kurang Mampu' => 2, 'Mampu' => 3, 'Sangat Mampu' => 4,
-            'Tidak Sopan' => 1, 'Kurang Sopan' => 2, 'Sopan' => 3, 'Sangat Sopan' => 4,
-            'Tidak Jelas' => 1, 'Kurang Jelas' => 2, 'Jelas' => 3, 'Sangat Jelas' => 4,
-            'Selalu Tidak Sesuai' => 1, 'Terkadang Sesuai' => 2, 'Sesuai' => 3, 'Selalu Sesuai' => 4,
-            'Sangat sering' => 1, 'Sering' => 2, 'Jarang' => 3, 'Tidak Pernah' => 4,
-            'Tidak Transparan' => 1, 'Kurang Transparan' => 2, 'Transparan' => 3, 'Sangat Transparan' => 4,
-        ];
+        $reports = SurveySummarySheet::reports($this->startDate, $this->endDate, $this->editionId);
+        $rows = collect();
 
-        return $valueMap[$option] ?? 0;
+        foreach (\App\Models\Survey::RATED as $type => $info) {
+            $results = $reports->forType($type)['results'];
+            foreach ($results['scores'] ?? [] as $i => $score) {
+                $rows->push([$info['short'], $i + 1, $score['unsur'] ?? '-', $score['question'], $score['total_responses'],
+                    number_format($score['average_score'], 2, ',', '.'), number_format($score['converted_score'] ?? $score['average_score'] * 25, 2, ',', '.')]);
+            }
+            if (($results['converted'] ?? null) !== null) {
+                $rows->push([$info['short'], '', 'TOTAL ' . $info['index'], '', $results['total_respondents'] ?? 0,
+                    number_format($results['converted'] / 25, 3, ',', '.'), number_format($results['converted'], 2, ',', '.')]);
+            }
+        }
+
+        return $rows;
     }
 
-    private function getIKMCategory($score)
+    public function headings(): array
     {
-        if ($score >= 88.31 && $score <= 100) return 'A - Sangat Baik';
-        if ($score >= 76.61 && $score <= 88.30) return 'B - Baik';
-        if ($score >= 65.00 && $score <= 76.60) return 'C - Kurang Baik';
-        if ($score >= 25.00 && $score <= 64.99) return 'D - Tidak Baik';
-        return 'N/A';
+        return ['Survei', 'No', 'Unsur', 'Pertanyaan', 'Responden', 'Nilai Indeks (1-4)', 'Nilai Konversi (25-100)'];
     }
 
-    private function getIPAKCategory($score)
+    public function title(): string
     {
-        if ($score >= 80) return 'Sangat Baik';
-        if ($score >= 60 && $score < 80) return 'Baik';
-        if ($score >= 40 && $score < 60) return 'Cukup';
-        if ($score < 40) return 'Perlu Perbaikan';
-        return 'N/A';
+        return 'Nilai per Unsur';
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        return [1 => ['font' => ['bold' => true]]];
     }
 }
 
@@ -332,6 +339,9 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
     protected $endDate;
     protected $editionId;
 
+    /** survey_questions.type shown on this sheet */
+    protected string $type = 'spak';
+
     public function __construct($startDate, $endDate, $editionId)
     {
         $this->startDate = $startDate;
@@ -354,13 +364,13 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
         }
 
         return $query->with(['answers.question' => function ($query) {
-            $query->where('type', 'spak')->orderBy('order');
+            $query->where('type', $this->type)->orderBy('order');
         }])->get();
     }
 
     public function headings(): array
     {
-        $spakQuestions = SurveyQuestion::where('type', 'spak')
+        $spakQuestions = SurveyQuestion::where('type', $this->type)
             ->orderBy('order')
             ->pluck('question')
             ->toArray();
@@ -376,7 +386,7 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
         ];
 
         $spakAnswers = $response->answers->filter(function ($answer) {
-            return $answer->question && $answer->question->type === 'spak';
+            return $answer->question && $answer->question->type === $this->type;
         })->sortBy('question.order');
 
         foreach ($spakAnswers as $answer) {
@@ -395,6 +405,24 @@ class SPAKResponsesSheet implements FromCollection, WithHeadings, WithMapping, W
     {
         return [
             1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => 'FBBF24']]],
+        ];
+    }
+}
+
+// SPKP Responses Sheet: same layout as SPAK, own questions
+class SPKPResponsesSheet extends SPAKResponsesSheet
+{
+    protected string $type = 'spkp';
+
+    public function title(): string
+    {
+        return 'Data SPKP';
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        return [
+            1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '3B82F6']]],
         ];
     }
 }

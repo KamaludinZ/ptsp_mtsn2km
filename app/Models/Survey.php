@@ -40,6 +40,24 @@ class Survey extends Model
 
     // Constants for survey types
     const TYPE_SKM = 'skm';  // Survei Kepuasan Masyarakat
+    const TYPE_SPKP = 'spkp'; // Survei Persepsi Kualitas Pelayanan
     const TYPE_SPAK = 'spak'; // Survei Persepsi Anti Korupsi
     const TYPE_OTHER = 'other';
+
+    /**
+     * The rated parts of the public survey, in the order respondents fill
+     * them in. Each has its own questions (survey_questions.type), so its
+     * answers are kept and reported apart from the others.
+     */
+    public const RATED = [
+        'skm' => ['short' => 'SKM', 'index' => 'IKM', 'title' => 'Survei Kepuasan Masyarakat (SKM)'],
+        'spkp' => ['short' => 'SPKP', 'index' => 'IPKP', 'title' => 'Survei Persepsi Kualitas Pelayanan (SPKP)'],
+        'spak' => ['short' => 'SPAK', 'index' => 'IPAK', 'title' => 'Survei Persepsi Anti Korupsi (SPAK)'],
+    ];
+
+    /** @return list<string> skm, spkp, spak */
+    public static function ratedTypes(): array
+    {
+        return array_keys(self::RATED);
+    }
 }

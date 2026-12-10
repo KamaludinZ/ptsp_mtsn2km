@@ -6,12 +6,17 @@ use App\Filament\Pages\FrontDesk\RegisterService;
 use App\Filament\Pages\Leadership\Approvals;
 use App\Filament\Pages\Reports\Performance;
 use App\Filament\Pages\Reports\SurveyReport;
+use App\Filament\Pages\Reports\SurveyRespondents;
 use App\Filament\Pages\System\Security;
 use App\Filament\Resources\ComplaintResource;
 use App\Filament\Resources\ServiceResource;
+use App\Filament\Resources\SuggestionResource;
+use App\Filament\Resources\SurveyEditionResource;
+use App\Filament\Resources\SurveyQuestionResource;
 use App\Filament\Resources\TicketResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\VisitorResource;
+use App\Support\ActiveRoles;
 use Filament\Widgets\Widget;
 
 /**
@@ -44,8 +49,12 @@ class QuickActions extends Widget
             [Approvals::canAccess() && Approvals::shouldRegisterNavigation(), 'Disposisi', 'Permohonan menunggu keputusan', 'heroicon-o-clipboard-document-check', fn () => Approvals::getUrl()],
             [TicketResource::canViewAny(), 'Permohonan', 'Daftar & proses permohonan', 'heroicon-o-ticket', fn () => TicketResource::getUrl('index')],
             [ComplaintResource::canViewAny(), 'Pengaduan', 'Tindak lanjut pengaduan & WBS', 'heroicon-o-megaphone', fn () => ComplaintResource::getUrl('index')],
+            [SuggestionResource::canViewAny(), 'Saran Masuk', 'Baca & tanggapi saran masyarakat', 'heroicon-o-light-bulb', fn () => SuggestionResource::getUrl('index')],
             [Performance::canAccess(), 'Kinerja Pelayanan', 'Laporan & rekap layanan', 'heroicon-o-chart-pie', fn () => Performance::getUrl()],
-            [SurveyReport::canAccess(), 'Laporan SKM & SPAK', 'Indeks kepuasan masyarakat', 'heroicon-o-presentation-chart-line', fn () => SurveyReport::getUrl()],
+            [SurveyReport::canAccess(), 'Laporan Survei', 'IKM, IPKP & IPAK', 'heroicon-o-presentation-chart-line', fn () => SurveyReport::getUrl()],
+            [SurveyRespondents::canAccess() && ActiveRoles::hasRole(auth()->user(), 'tim_survei'), 'Responden Survei', 'Sudah & belum mengisi survei', 'heroicon-o-user-group', fn () => SurveyRespondents::getUrl()],
+            [SurveyQuestionResource::canViewAny() && ActiveRoles::hasRole(auth()->user(), 'tim_survei'), 'Pertanyaan Survei', 'Kelola pertanyaan SKM, SPKP & SPAK', 'heroicon-o-question-mark-circle', fn () => SurveyQuestionResource::getUrl('index')],
+            [SurveyEditionResource::canViewAny() && ActiveRoles::hasRole(auth()->user(), 'tim_survei'), 'Edisi Survei', 'Buka & tutup periode survei', 'heroicon-o-calendar-days', fn () => SurveyEditionResource::getUrl('index')],
             [ServiceResource::canViewAny(), 'Katalog Layanan', 'Kelola jenis layanan', 'heroicon-o-rectangle-stack', fn () => ServiceResource::getUrl('index')],
             [UserResource::canViewAny(), 'Pengguna', 'Kelola akun & peran', 'heroicon-o-users', fn () => UserResource::getUrl('index')],
             [Security::canAccess(), 'Keamanan Sistem', 'Pantau login & aktivitas', 'heroicon-o-shield-check', fn () => Security::getUrl()],

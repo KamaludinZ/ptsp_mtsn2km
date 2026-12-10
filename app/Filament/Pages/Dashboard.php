@@ -40,6 +40,12 @@ class Dashboard extends BaseDashboard
             // Pengawasan
             Widgets\Supervision\SupervisionStats::class,
 
+            // Tim Pengaduan (laporan yang belum ditelaah: NewComplaints di atas)
+            Widgets\ComplaintTeam\ComplaintTeamStats::class,
+
+            // Tim Survei
+            Widgets\SurveyTeam\SurveyTeamStats::class,
+
             // Administrator
             Widgets\DashboardOverview::class,
             Widgets\UserManagementHeading::class,
@@ -76,6 +82,8 @@ class Dashboard extends BaseDashboard
             $user->hasRole('back_office') => 'Dashboard Back Office',
             $user->hasRole('front_desk') => 'Dashboard Loket',
             $user->hasRole('supervisor') => 'Dashboard Pengawasan',
+            $user->hasRole('tim_pengaduan') => 'Dashboard Tim Pengaduan',
+            $user->hasRole('tim_survei') => 'Dashboard Tim Survei',
             default => 'Dashboard',
         };
     }

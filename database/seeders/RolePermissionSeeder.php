@@ -28,6 +28,8 @@ class RolePermissionSeeder extends Seeder
         'waka_sarpras' => ['dashboard.view', 'backoffice.access', 'backoffice.sk.register', 'backoffice.tickets.view', 'backoffice.tickets.process'],
         'tata_usaha' => ['dashboard.view', 'backoffice.*'],
         'penjamin_mutu' => ['dashboard.view', 'backoffice.access', 'backoffice.sk.register', 'backoffice.tickets.view', 'backoffice.reports.view', 'supervision.performance.view', 'supervision.surveys.view'],
+        'tim_pengaduan' => ['dashboard.view', 'supervision.complaints.view', 'supervision.complaints.process'],
+        'tim_survei' => ['dashboard.view', 'supervision.surveys.view', 'supervision.surveys.manage'],
         // Applicants: the portal.
         'guru' => ['onlineportal.*'],
         'pegawai' => ['onlineportal.*'],

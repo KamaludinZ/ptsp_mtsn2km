@@ -29,16 +29,25 @@ class RoleAccess
         'waka_sarpras' => ['backoffice.access'],
         'tata_usaha' => ['backoffice.access'],
         'penjamin_mutu' => ['backoffice.access'],
+        // tim_pengaduan and tim_survei open no whole area (supervision.access
+        // would also open performance, disposition and service history):
+        // COMPLAINT_HANDLERS and SURVEY_READERS/SURVEY_MANAGERS give their menus.
     ];
 
     /**
      * Roles that open and follow up complaints, suggestions and whistleblowing
      * reports (Modul 10); they are also the ones notified of a new report.
      */
-    public const COMPLAINT_HANDLERS = ['admin', 'kepala_sekolah', 'kepala_tu'];
+    public const COMPLAINT_HANDLERS = ['admin', 'kepala_sekolah', 'kepala_tu', 'tim_pengaduan'];
 
     /** Roles that read survey reports and remind applicants to fill the survey. */
-    public const SURVEY_READERS = ['admin', 'supervisor', 'kepala_sekolah', 'kepala_tu'];
+    public const SURVEY_READERS = ['admin', 'supervisor', 'kepala_sekolah', 'kepala_tu', 'tim_survei'];
+
+    /**
+     * Roles that manage the survey itself: questions, unsur and editions of
+     * SKM, SPKP and SPAK.
+     */
+    public const SURVEY_MANAGERS = ['admin', 'tim_survei'];
 
     /** Roles that approve service requests (Modul 8) and see the executive dashboard (Modul 13). */
     public const LEADERSHIP = ['admin', 'kepala_sekolah', 'kepala_tu'];
@@ -60,6 +69,8 @@ class RoleAccess
         'waka_sarpras' => 'Waka Sarpras',
         'tata_usaha' => 'Tata Usaha',
         'penjamin_mutu' => 'Penjamin Mutu',
+        'tim_pengaduan' => 'Tim Pengaduan',
+        'tim_survei' => 'Tim Survei',
         'guru' => 'Guru',
         'pegawai' => 'Pegawai',
         'siswa' => 'Siswa',

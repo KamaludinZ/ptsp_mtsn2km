@@ -22,8 +22,12 @@ class NewComplaints extends TableWidget
 
     public static function canView(): bool
     {
-        // Kepala madrasah and kepala TU handle reports (admin has its own summary).
-        return ActiveRoles::actsAsLeader(auth()->user(), includeAdmin: false) && ComplaintResource::canViewAny();
+        // Kepala madrasah, kepala TU and Tim Pengaduan handle reports (admin has its own summary).
+        $user = auth()->user();
+
+        return $user !== null
+            && (ActiveRoles::actsAsLeader($user, includeAdmin: false) || ActiveRoles::hasRole($user, 'tim_pengaduan'))
+            && ComplaintResource::canViewAny();
     }
 
     public function table(Table $table): Table

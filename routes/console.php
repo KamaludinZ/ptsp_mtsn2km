@@ -25,10 +25,10 @@ Schedule::call(fn () => SystemMonitorService::beat())->everyMinute()->name('sche
 // Every five minutes: health snapshot, pruning, redeploy detection, critical alert (monitor:collect).
 Schedule::command('monitor:collect')->everyFiveMinutes()->name('monitor-record')->withoutOverlapping(10);
 
-// Laporan SKM & SPAK: archive the quarter that just ended (first day of each quarter).
+// Laporan survei (SKM, SPKP & SPAK): archive the quarter that just ended (first day of each quarter).
 Schedule::call(function () {
     $previous = now()->subQuarter();
-    foreach (['skm', 'spak'] as $type) {
+    foreach (\App\Models\Survey::ratedTypes() as $type) {
         Artisan::call('app:create-quarterly-survey-archives', ['--type' => $type, '--year' => $previous->year, '--quarter' => 'Q' . $previous->quarter]);
     }
 })->quarterlyOn(1, '01:00')->name('survey-quarterly-archive');

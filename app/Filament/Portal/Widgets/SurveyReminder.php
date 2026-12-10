@@ -5,7 +5,7 @@ namespace App\Filament\Portal\Widgets;
 use App\Models\Ticket;
 use Filament\Widgets\Widget;
 
-/** Completed services the applicant has not rated yet (SKM/SPAK, Modul 11). */
+/** Completed services the applicant has not rated yet (SKM/SPKP/SPAK, Modul 11). */
 class SurveyReminder extends Widget
 {
     protected static bool $isDiscovered = false;

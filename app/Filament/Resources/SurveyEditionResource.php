@@ -17,7 +17,7 @@ use Filament\Tables\Table;
  */
 class SurveyEditionResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\SurveyManagersOnly;
 
     protected static ?string $model = SurveyEdition::class;
 

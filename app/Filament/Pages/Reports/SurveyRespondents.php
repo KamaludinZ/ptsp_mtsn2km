@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Attributes\Url;
 
 /**
- * Responden survei SKM/SPAK: who rated which request, and the completed
+ * Responden survei SKM/SPKP/SPAK: who rated which request, and the completed
  * requests still waiting for a rating, with a reminder to their applicant.
  */
 class SurveyRespondents extends Page implements HasTable
@@ -54,7 +54,7 @@ class SurveyRespondents extends Page implements HasTable
     public function getSubheading(): ?string
     {
         return $this->tab === 'belum'
-            ? 'Permohonan selesai yang belum dinilai pemohonnya. Pengingat dikirim lewat kanal notifikasi aktif, paling sering sekali sehari per permohonan.'
+            ? 'Permohonan selesai yang belum dinilai pemohonnya. Kirim link survei langsung dari sini; bila belum diisi, pengingat dikirim otomatis tiap ' . SurveyReminders::INTERVAL_DAYS . ' hari sejak pesan terakhir, paling banyak ' . SurveyReminders::MAX_REMINDERS . ' kali.'
             : 'Setiap pengisian survei kepuasan beserta permohonan yang dinilai.';
     }
 
@@ -125,21 +125,41 @@ class SurveyRespondents extends Page implements HasTable
                 Tables\Columns\TextColumn::make('user.name')->label('Pemohon')->searchable()
                     ->description(fn (Ticket $record) => collect([$record->user?->email, $record->user?->whatsapp_number])->filter()->join(' · ') ?: 'Tanpa kontak'),
                 Tables\Columns\TextColumn::make('actual_completion_date')->label('Selesai')->since()->sortable(),
-                Tables\Columns\TextColumn::make('pengingat')->label('Pengingat terakhir')
-                    ->state(fn (Ticket $record) => ($at = SurveyReminders::lastSentAt($record)) ? Carbon::parse($at)->diffForHumans() : null)
-                    ->placeholder('Belum dikirim'),
+                Tables\Columns\TextColumn::make('pengiriman')->label('Link & pengingat')
+                    ->state(fn (Ticket $record) => SurveyReminders::status($record))
+                    ->badge()
+                    ->color(fn (Ticket $record) => match (true) {
+                        $record->survey_sent_at === null => 'gray',
+                        SurveyReminders::exhausted($record) => 'danger',
+                        default => 'info',
+                    }),
+                Tables\Columns\TextColumn::make('survey_last_sent_at')->label('Pesan terakhir')->since()->sortable()
+                    ->placeholder('Belum dikirim')
+                    ->description(fn (Ticket $record) => ($due = SurveyReminders::nextDueOn($record))
+                        ? 'Pengingat berikutnya ' . $due->translatedFormat('j M Y') : null),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('pengiriman')->label('Pengiriman')
+                    ->options(['belum' => 'Link belum dikirim', 'berjalan' => 'Pengingat berjalan', 'selesai' => 'Pengingat selesai (3 kali)'])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'belum' => $query->whereNull('survey_sent_at'),
+                        'berjalan' => $query->whereNotNull('survey_sent_at')->where('survey_reminder_count', '<', SurveyReminders::MAX_REMINDERS),
+                        'selesai' => $query->whereNotNull('survey_sent_at')->where('survey_reminder_count', '>=', SurveyReminders::MAX_REMINDERS),
+                        default => $query,
+                    }),
             ])
             ->actions([
                 Tables\Actions\Action::make('remind')
-                    ->label('Kirim pengingat')
-                    ->icon('heroicon-m-bell-alert')
+                    ->label(fn (Ticket $record) => $record->survey_sent_at ? 'Kirim pengingat' : 'Kirim link survei')
+                    ->icon(fn (Ticket $record) => $record->survey_sent_at ? 'heroicon-m-bell-alert' : 'heroicon-m-paper-airplane')
+                    ->hidden(fn (Ticket $record) => SurveyReminders::exhausted($record))
                     ->requiresConfirmation()
-                    ->modalDescription(fn (Ticket $record) => 'Pemohon ' . $record->user?->name . ' diminta menilai layanan ' . $record->service?->name . ' lewat kanal notifikasi aktif.')
+                    ->modalDescription(fn (Ticket $record) => 'Pemohon ' . $record->user?->name . ' menerima link survei untuk menilai layanan ' . $record->service?->name . ' lewat kanal notifikasi aktif.')
                     ->action(fn (Ticket $record) => $this->remind(new Collection([$record]))),
             ])
             ->bulkActions([
                 Tables\Actions\BulkAction::make('remindSelected')
-                    ->label('Kirim pengingat')
+                    ->label('Kirim link / pengingat')
                     ->icon('heroicon-m-bell-alert')
                     ->requiresConfirmation()
                     ->action(fn (Collection $records) => $this->remind($records))
@@ -165,7 +185,7 @@ class SurveyRespondents extends Page implements HasTable
         }
 
         Notification::make()
-            ->title($sent ? "{$sent} pengingat survei dikirim" : 'Tidak ada pengingat yang dikirim')
+            ->title($sent ? "{$sent} pesan survei dikirim" : 'Tidak ada pesan survei yang dikirim')
             ->body($problems ? implode('<br>', array_map('e', $problems)) : null)
             ->{$sent ? 'success' : 'warning'}()
             ->send();

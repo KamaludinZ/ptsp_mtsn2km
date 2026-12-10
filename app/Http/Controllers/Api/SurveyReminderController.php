@@ -31,6 +31,10 @@ class SurveyReminderController extends Controller
                 'pemohon' => $ticket->user?->name,
                 'selesai' => $ticket->actual_completion_date?->toDateString(),
                 'pengingat_terakhir' => ($at = SurveyReminders::lastSentAt($ticket)) ? Carbon::parse($at)->toIso8601String() : null,
+                'link_dikirim' => $ticket->survey_sent_at?->toIso8601String(),
+                'jumlah_pengingat' => (int) $ticket->survey_reminder_count,
+                'maks_pengingat' => SurveyReminders::MAX_REMINDERS,
+                'pengingat_berikutnya' => SurveyReminders::nextDueOn($ticket)?->toDateString(),
             ])->values(),
             'meta' => ['halaman' => $page->currentPage(), 'per_halaman' => $page->perPage(), 'total' => $page->total()],
         ]);

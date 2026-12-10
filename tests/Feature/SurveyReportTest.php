@@ -12,7 +12,7 @@ use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
-/** Laporan SKM & SPAK: period and edition filters, print and Excel download. */
+/** Laporan Survei (SKM, SPKP /** Laporan SKM & SPAK: period SPAK): period and edition filters, print and Excel download. */
 class SurveyReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -50,7 +50,7 @@ class SurveyReportTest extends TestCase
 
         Excel::assertDownloaded(
             'laporan-survei-' . now()->startOfYear()->format('Ymd') . '-' . now()->endOfYear()->format('Ymd') . '.xlsx',
-            fn (SurveyResponsesExport $export) => count($export->sheets()) === 4,
+            fn (SurveyResponsesExport $export) => count($export->sheets()) === 6,
         );
     }
 }

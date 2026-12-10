@@ -29,14 +29,14 @@
 
     <table class="summary">
         <tr>
-            <td>Indeks {{ $data['label'] }}</td>
+            <td>Nilai Konversi {{ $data['label'] }} (25–100)</td>
             <td class="big">{{ $data['index'] !== null ? number_format($data['index'], 2, ',', '.') : '–' }}</td>
             <td>Mutu pelayanan</td>
             <td class="big">{{ $data['grade'] ?? '–' }}</td>
         </tr>
         <tr>
-            <td>Rata-rata nilai unsur (1–4)</td>
-            <td>{{ $data['average'] ? number_format($data['average'], 3, ',', '.') : '–' }}</td>
+            <td>Nilai Indeks {{ $data['label'] }} (1–4)</td>
+            <td>{{ $data['index_value'] !== null ? number_format($data['index_value'], 3, ',', '.') : '–' }}</td>
             <td>Responden</td>
             <td>{{ $data['respondents'] }} ({{ $data['answers'] }} jawaban)</td>
         </tr>
@@ -44,17 +44,18 @@
 
     <h2>Nilai per pertanyaan</h2>
     <table>
-        <thead><tr><th style="width:5%">No.</th><th>Pertanyaan</th><th class="num" style="width:12%">Jawaban</th><th class="num" style="width:12%">Rata-rata</th></tr></thead>
+        <thead><tr><th style="width:5%">No.</th><th>Pertanyaan</th><th class="num" style="width:10%">Jawaban</th><th class="num" style="width:12%">Nilai Indeks (1–4)</th><th class="num" style="width:12%">Nilai Konversi (25–100)</th></tr></thead>
         <tbody>
             @forelse ($data['scores'] as $score)
                 <tr>
                     <td>{{ $loop->iteration }}</td>
-                    <td>{{ $score['question'] }}</td>
+                    <td>@if (! empty($score['unsur']))<b>{{ $score['unsur'] }}</b><br>@endif{{ $score['question'] }}</td>
                     <td class="num">{{ $score['total_responses'] }}</td>
                     <td class="num">{{ number_format($score['average_score'], 2, ',', '.') }}</td>
+                    <td class="num">{{ number_format($score['converted_score'] ?? $score['average_score'] * 25, 2, ',', '.') }}</td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="muted">Belum ada jawaban pada periode ini.</td></tr>
+                <tr><td colspan="5" class="muted">Belum ada jawaban pada periode ini.</td></tr>
             @endforelse
         </tbody>
     </table>

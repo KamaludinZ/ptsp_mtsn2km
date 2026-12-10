@@ -15,7 +15,7 @@ use Filament\Tables\Table;
 /**
  * Arsip rekap kuartalan SKM & SPAK (survey:archive-quarterly): hasil tiap
  * triwulan yang sudah dibekukan, dengan rincian nilai per pertanyaan.
- * Akses sama dengan Laporan SKM & SPAK.
+ * Akses sama dengan Laporan Survei.
  */
 class SurveyArchives extends Page implements HasTable
 {
@@ -42,7 +42,7 @@ class SurveyArchives extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Rekap SKM dan SPAK yang diarsipkan setiap triwulan (metode Permenpan RB 14/2017). Arsip tidak berubah meski pertanyaan survei diperbarui.';
+        return 'Rekap SKM, SPKP, dan SPAK yang diarsipkan setiap triwulan (metode Permenpan RB 14/2017). Arsip tidak berubah meski pertanyaan survei diperbarui.';
     }
 
     public function table(Table $table): Table
@@ -54,7 +54,7 @@ class SurveyArchives extends Page implements HasTable
                 Tables\Columns\TextColumn::make('quarter')->label('Triwulan')->sortable()->weight('semibold'),
                 Tables\Columns\TextColumn::make('type')->label('Survei')->badge()
                     ->formatStateUsing(fn (?string $state) => strtoupper((string) $state))
-                    ->color(fn (?string $state) => $state === 'spak' ? 'warning' : 'info'),
+                    ->color(fn (?string $state) => match ($state) { 'spak' => 'warning', 'spkp' => 'success', default => 'info' }),
                 Tables\Columns\TextColumn::make('period_range')->label('Periode')
                     ->state(fn (SurveyArchive $a) => isset($a->data['start_date'], $a->data['end_date'])
                         ? \Illuminate\Support\Carbon::parse($a->data['start_date'])->translatedFormat('j M Y') . ' – ' . \Illuminate\Support\Carbon::parse($a->data['end_date'])->translatedFormat('j M Y')
@@ -74,7 +74,7 @@ class SurveyArchives extends Page implements HasTable
                 Tables\Columns\TextColumn::make('created_at')->label('Diarsipkan')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('type')->label('Survei')->options(['skm' => 'SKM', 'spak' => 'SPAK']),
+                Tables\Filters\SelectFilter::make('type')->label('Survei')->options(array_map(fn (array $t) => $t['short'], \App\Models\Survey::RATED)),
                 Tables\Filters\SelectFilter::make('year')->label('Tahun')
                     ->options(fn () => SurveyArchive::query()->where('is_quarterly_archive', true)->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
             ])

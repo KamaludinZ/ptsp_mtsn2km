@@ -1,7 +1,14 @@
-{{-- Radio-card list for SKM/SPAK questions managed from the admin survey menu. --}}
+{{--
+    Radio-card list for SKM/SPKP/SPAK questions managed from the admin survey menu.
+    Options are stored worst (1) to best (4); $bestFirst shows them best first,
+    $showUnsur shows the question's unsur as "Indikator N. ..." above it.
+--}}
 @forelse ($questions as $question)
     @php($field = 'answers.' . $question->id)
     <fieldset class="question-card mb-4 p-4 border rounded bg-light">
+        @if (! empty($showUnsur) && $question->unsur)
+            <div class="small text-uppercase fw-semibold text-{{ $accent }} mb-1">Indikator {{ $loop->iteration }}. {{ $question->unsur->name }}</div>
+        @endif
         <legend class="h6 fw-semibold mb-3 float-none w-auto">
             <span class="badge bg-{{ $accent }} me-2">{{ $loop->iteration }}</span>
             {{ $question->question }}
@@ -11,7 +18,7 @@
         </legend>
 
         <div class="row g-2">
-            @foreach ((array) $question->options as $option)
+            @foreach (! empty($bestFirst) ? array_reverse((array) $question->options) : (array) $question->options as $option)
                 @php($inputId = 'q' . $question->id . '_' . $loop->iteration)
                 <div class="col-md-6">
                     <div class="form-check form-check-card ps-0">

@@ -57,7 +57,7 @@ class SurveyContentController extends Controller
         return response()->json(null, 204);
     }
 
-    /** GET /api/survei/pertanyaan?bagian=identity|skm|spak */
+    /** GET /api/survei/pertanyaan?bagian=identity|skm|spkp|spak */
     public function questionIndex(Request $request): JsonResponse
     {
         abort_unless(SurveyQuestionResource::canViewAny(), 403);
@@ -130,7 +130,7 @@ class SurveyContentController extends Controller
         $required = $question ? 'sometimes' : 'required';
         $type = $request->input('type', $question?->type);
         $fieldType = $request->input('field_type', $question?->field_type);
-        $rated = in_array($type, ['skm', 'spak'], true);
+        $rated = in_array($type, \App\Models\Survey::ratedTypes(), true);
 
         return $request->validate([
             'type' => [$required, Rule::in(array_keys(SurveyQuestionResource::TYPES))],

@@ -102,6 +102,8 @@ class Ticket extends Model implements HasMedia
         'is_urgent' => 'boolean',
         'survey_sent' => 'boolean',
         'survey_sent_at' => 'datetime',
+        'survey_last_sent_at' => 'datetime',
+        'survey_reminder_count' => 'integer',
         'ready_for_pickup' => 'boolean',
         'pickup_notified_at' => 'datetime',
         'approved_at' => 'datetime',

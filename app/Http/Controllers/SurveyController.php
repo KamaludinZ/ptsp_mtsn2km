@@ -90,6 +90,63 @@ class SurveyController extends Controller
         // Store in session
         Session::put('survey_step2', $this->validateRatingAnswers($request, 'skm', 'Semua pertanyaan SKM wajib diisi'));
 
+        return redirect()->route(self::hasSpkp() ? 'survey.spkp' : 'survey.step3');
+    }
+
+    /** The SPKP step is part of the survey while it has active questions. */
+    private static function hasSpkp(): bool
+    {
+        return SurveyQuestion::active()->byType('spkp')->exists();
+    }
+
+    /** Steps before SPAK are done (SPKP only while it has questions). */
+    private static function readyForSpak(): bool
+    {
+        return Session::has('survey_step1') && Session::has('survey_step2')
+            && (Session::has('survey_spkp') || ! self::hasSpkp());
+    }
+
+    /**
+     * Show survey form - SPKP (Survei Persepsi Kualitas Pelayanan), between
+     * SKM and SPAK. Its answers belong to its own questions (type spkp), so
+     * they are reported apart from SKM.
+     */
+    public function showSpkp()
+    {
+        if (! SurveyEdition::current()) {
+            return redirect()->route('survey.form');
+        }
+
+        if (! Session::has('survey_step1') || ! Session::has('survey_step2')) {
+            return redirect()->route('survey.form')->with('error', 'Silakan lengkapi tahap sebelumnya');
+        }
+
+        if (! self::hasSpkp()) {
+            return redirect()->route('survey.step3');
+        }
+
+        $spkpQuestions = SurveyQuestion::active()
+            ->byType('spkp')
+            ->with('unsur')
+            ->ordered()
+            ->get();
+
+        return view('survey.form-spkp', ['spkpQuestions' => $spkpQuestions, 'edition' => SurveyEdition::current()]);
+    }
+
+    /** Store the SPKP step and proceed to SPAK. */
+    public function storeSpkp(Request $request)
+    {
+        if (! SurveyEdition::current()) {
+            return redirect()->route('survey.form');
+        }
+
+        if (! Session::has('survey_step1') || ! Session::has('survey_step2')) {
+            return redirect()->route('survey.form')->with('error', 'Silakan lengkapi tahap sebelumnya');
+        }
+
+        Session::put('survey_spkp', $this->validateRatingAnswers($request, 'spkp', 'Semua pertanyaan SPKP wajib diisi'));
+
         return redirect()->route('survey.step3');
     }
 
@@ -102,8 +159,8 @@ class SurveyController extends Controller
             return redirect()->route('survey.form');
         }
 
-        // Check if step 1 and 2 completed
-        if (!Session::has('survey_step1') || !Session::has('survey_step2')) {
+        // Check if the earlier steps are completed
+        if (! self::readyForSpak()) {
             return redirect()->route('survey.form')->with('error', 'Silakan lengkapi tahap sebelumnya');
         }
 
@@ -113,7 +170,7 @@ class SurveyController extends Controller
             ->ordered()
             ->get();
 
-        return view('survey.form-step3', ['spakQuestions' => $spakQuestions, 'edition' => SurveyEdition::current()]);
+        return view('survey.form-step3', ['spakQuestions' => $spakQuestions, 'edition' => SurveyEdition::current(), 'hasSpkp' => self::hasSpkp()]);
     }
 
     /**
@@ -126,8 +183,8 @@ class SurveyController extends Controller
             return redirect()->route('survey.form');
         }
 
-        // Check if step 1 and 2 completed
-        if (!Session::has('survey_step1') || !Session::has('survey_step2')) {
+        // Check if the earlier steps are completed
+        if (! self::readyForSpak()) {
             return redirect()->route('survey.form')->with('error', 'Silakan lengkapi tahap sebelumnya');
         }
 
@@ -146,9 +203,10 @@ class SurveyController extends Controller
                 $request->spak_suggestions ?? null,
                 auth()->id(),
                 $request->ip(),
+                Session::get('survey_spkp', []),
             );
 
-            Session::forget(['survey_step1', 'survey_step2', 'survey_step3', 'spak_suggestions']);
+            Session::forget(['survey_step1', 'survey_step2', 'survey_spkp', 'survey_step3', 'spak_suggestions']);
 
             return redirect()->route('survey.success')->with('success', 'Terima kasih! Survey Anda telah berhasil disimpan.');
         } catch (\Exception $e) {
@@ -189,12 +247,15 @@ class SurveyController extends Controller
     {
         // A public page: counted in SQL per answer option (not every answer
         // loaded into PHP) and cached for a while.
-        $results = \Illuminate\Support\Facades\Cache::remember('survey_public_results', now()->addMinutes(15), function () {
+        $results = \Illuminate\Support\Facades\Cache::remember('survey_public_results_v2', now()->addMinutes(15), function () {
             [$skmScore, $skmCount] = $this->scoreTotals('skm');
             [$spakScore, $spakCount] = $this->scoreTotals('spak');
+            [$spkpScore, $spkpCount] = $this->scoreTotals('spkp');
 
             return [
                 'ikm' => $skmCount > 0 ? ($skmScore / $skmCount) * 25 : 0,
+                'ipkp' => $spkpCount > 0 ? ($spkpScore / $spkpCount) * 25 : 0,
+                'ipkpResponses' => $spkpCount,
                 'ipak' => $spakCount > 0 ? ($spakScore / ($spakCount * 4)) * 100 : 0,
                 'totalResponses' => SurveyResponse::count(),
             ];
@@ -203,12 +264,17 @@ class SurveyController extends Controller
         $ikm = $results['ikm'];
         $ikmCategory = $this->getIKMCategory($ikm);
         $ipak = $results['ipak'];
-        $ipakCategory = $this->getIPAKCategory($ipak);
+        // Same mutu A-D on the 25-100 conversion for IKM, IPKP and IPAK.
+        $ipakCategory = $this->getIKMCategory($ipak);
+        $ipkp = $results['ipkpResponses'] > 0 ? $results['ipkp'] : null;
+        $ipkpCategory = $ipkp !== null ? $this->getIKMCategory($ipkp) : 'Belum ada data';
         $totalResponses = $results['totalResponses'];
 
         return view('survey.results', compact(
             'ikm',
             'ikmCategory',
+            'ipkp',
+            'ipkpCategory',
             'ipak',
             'ipakCategory',
             'totalResponses'
@@ -252,6 +318,9 @@ class SurveyController extends Controller
             'Tidak Jelas' => 1, 'Kurang Jelas' => 2, 'Jelas' => 3, 'Sangat Jelas' => 4,
             'Selalu Tidak Sesuai' => 1, 'Terkadang Sesuai' => 2, 'Sesuai' => 3, 'Selalu Sesuai' => 4,
 
+            // SPKP values
+            'Sangat Tidak Setuju' => 1, 'Tidak Setuju' => 2, 'Setuju' => 3, 'Sangat Setuju' => 4,
+
             // SPAK values
             'Sangat sering' => 1, 'Sering' => 2, 'Jarang' => 3, 'Tidak Pernah' => 4,
             'Tidak Transparan' => 1, 'Kurang Transparan' => 2, 'Transparan' => 3, 'Sangat Transparan' => 4,
@@ -269,18 +338,6 @@ class SurveyController extends Controller
         if ($score >= 76.61 && $score <= 88.30) return 'B - Baik';
         if ($score >= 65.00 && $score <= 76.60) return 'C - Kurang Baik';
         if ($score >= 25.00 && $score <= 64.99) return 'D - Tidak Baik';
-        return 'N/A';
-    }
-
-    /**
-     * Get IPAK category based on score
-     */
-    private function getIPAKCategory($score)
-    {
-        if ($score >= 80) return 'Sangat Baik';
-        if ($score >= 60 && $score < 80) return 'Baik';
-        if ($score >= 40 && $score < 60) return 'Cukup';
-        if ($score < 40) return 'Perlu Perbaikan';
         return 'N/A';
     }
 }
