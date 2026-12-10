@@ -27,7 +27,7 @@ class AdminDashboardWidgetsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ROLES = ['admin', 'kepala_sekolah', 'kepala_tu', 'back_office', 'front_desk', 'supervisor'];
+    private const ROLES = ['admin', 'kepala_sekolah', 'kepala_tu', 'back_office', 'front_desk', 'supervisor', 'tim_pengaduan', 'tim_survei'];
 
     /** @return array<int, class-string<Widget>> */
     private function widgets(string $directory, string $namespace): array
