@@ -48,6 +48,7 @@ class Settings extends Page implements HasForms
         'contact_website' => ['contact', 'url', 'Situs web'],
         'contact_whatsapp_ptsp' => ['contact', 'text', 'WhatsApp PTSP'],
         'contact_whatsapp_pengaduan' => ['contact', 'text', 'WhatsApp pengaduan'],
+        'contact_whatsapp_komite' => ['contact', 'text', 'WhatsApp Komite'],
         'operating_hours_weekday' => ['operating_hours', 'text', 'Senin–Kamis'],
         'operating_hours_friday' => ['operating_hours', 'text', 'Jumat'],
         'operating_hours_weekend' => ['operating_hours', 'text', 'Sabtu–Minggu'],
@@ -139,6 +140,7 @@ class Settings extends Page implements HasForms
                     $url('contact_website'),
                     $text('contact_whatsapp_ptsp')->tel()->placeholder('6281234567890'),
                     $text('contact_whatsapp_pengaduan')->tel()->placeholder('6281234567890'),
+                    $text('contact_whatsapp_komite')->tel()->placeholder('6281234567890'),
                     Forms\Components\Fieldset::make('Jam layanan')->columns(3)->schema([
                         $text('operating_hours_weekday')->placeholder('07.00–15.00'),
                         $text('operating_hours_friday')->placeholder('07.00–11.00'),

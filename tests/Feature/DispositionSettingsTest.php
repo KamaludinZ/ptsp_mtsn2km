@@ -163,7 +163,8 @@ class DispositionSettingsTest extends TestCase
 
     public function test_recipient_checklist_shows_who_holds_each_unit(): void
     {
-        $service = Service::firstOrFail();
+        // The checklist is hidden for "Tanpa disposisi"; firstOrFail() has no order, so set the mode.
+        $service = \App\Support\ServiceDisposition::apply(Service::orderBy('id')->firstOrFail(), 'kepsek', ['waka_kesiswaan']);
         $waka = $this->user('waka.kesiswaan@mtsn2malang.sch.id');
         $waka->assignRole(\Spatie\Permission\Models\Role::findOrCreate('waka_kesiswaan', 'web'));
         $this->actingAs($this->user('ptsp@mtsn2malang.sch.id'));

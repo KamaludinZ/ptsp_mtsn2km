@@ -60,13 +60,16 @@
     </div>
 
     @php
-        // Get contact settings from database
-        $contactAddress = \App\Models\AppSetting::where('key', 'contact_address')->value('value') ?? 'Jl. Raya Cemorokandang 77 Kota Malang, Jawa Timur';
-        $contactPhone = \App\Models\AppSetting::where('key', 'contact_phone')->value('value') ?? '(0341) 711500';
-        $contactEmail = \App\Models\AppSetting::where('key', 'contact_email')->value('value') ?? 'mtsnmalang2adm@gmail.com';
-        $contactWebsite = \App\Models\AppSetting::where('key', 'contact_website')->value('value') ?? 'www.mtsn2kotamalang.sch.id';
-        $contactWhatsappPtsp = \App\Models\AppSetting::where('key', 'contact_whatsapp_ptsp')->value('value') ?? '6285183367500';
-        $contactWhatsappPengaduan = \App\Models\AppSetting::where('key', 'contact_whatsapp_pengaduan')->value('value') ?? '6285183375008';
+        // Contact settings (Pengaturan > Kontak & Jam Layanan)
+        $siteContact = site_contact();
+        $contactAddress = $siteContact['address'];
+        $contactPhone = $siteContact['phone'];
+        $contactEmail = $siteContact['email'];
+        $contactWebsite = $siteContact['website'];
+        $contactWhatsappPtsp = $siteContact['whatsapp_ptsp']['link'];
+        $contactWhatsappPengaduan = $siteContact['whatsapp_pengaduan']['link'];
+        $waPtspDisplay = $siteContact['whatsapp_ptsp']['display'];
+        $waPengaduanDisplay = $siteContact['whatsapp_pengaduan']['display'];
     @endphp
 
     <!-- Contact Header -->
@@ -92,11 +95,11 @@
                 </div>
                 <div class="flex items-center whitespace-nowrap">
                     <i class="fas fa-comment" style="color: #ea580c; margin-right: 0.5rem;"></i>
-                    <span>{{ preg_replace('/^62/', '0', $contactWhatsappPtsp) }} (PTSP)</span>
+                    <span>{{ $waPtspDisplay }} (PTSP)</span>
                 </div>
                 <div class="flex items-center whitespace-nowrap">
                     <i class="fas fa-comment" style="color: #ea580c; margin-right: 0.5rem;"></i>
-                    <span>{{ preg_replace('/^62/', '0', $contactWhatsappPengaduan) }} (Pengaduan)</span>
+                    <span>{{ $waPengaduanDisplay }} (Pengaduan)</span>
                 </div>
             </div>
 
@@ -136,13 +139,13 @@
                         <li class="contact-dropdown-item" style="list-style: none; padding: 0.5rem; cursor: pointer; border-radius: 0.25rem;">
                             <div style="display: flex; align-items: center; gap: 0.5rem; color: #d1d5db; font-size: 0.75rem;">
                                 <i class="fas fa-comment" style="color: #ea580c;"></i>
-                                <span>{{ preg_replace('/^62/', '0', $contactWhatsappPtsp) }} (PTSP)</span>
+                                <span>{{ $waPtspDisplay }} (PTSP)</span>
                             </div>
                         </li>
                         <li class="contact-dropdown-item" style="list-style: none; padding: 0.5rem; cursor: pointer; border-radius: 0.25rem;">
                             <div style="display: flex; align-items: center; gap: 0.5rem; color: #d1d5db; font-size: 0.75rem;">
                                 <i class="fas fa-comment" style="color: #ea580c;"></i>
-                                <span>{{ preg_replace('/^62/', '0', $contactWhatsappPengaduan) }} (Pengaduan)</span>
+                                <span>{{ $waPengaduanDisplay }} (Pengaduan)</span>
                             </div>
                         </li>
                     </ul>
@@ -183,27 +186,27 @@
                     <span>Layanan WhatsApp Aktif Sesuai Jam Operasional</span>
                 </div>
                 <div class="whatsapp-option">
-                    <a href="https://wa.me/6285183367500?text=Halo, saya ingin bertanya tentang layanan PTSP MTsN 2 KOTA MALANG"
+                    <a href="https://wa.me/{{ $contactWhatsappPtsp }}?text=Halo, saya ingin bertanya tentang layanan PTSP MTsN 2 KOTA MALANG"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="whatsapp-dropdown-link">
-                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> PTSP (085183367500)
+                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> PTSP ({{ $waPtspDisplay }})
                     </a>
                 </div>
                 <div class="whatsapp-option">
-                    <a href="https://wa.me/6285156631610?text=Halo, saya ingin bertanya tentang layanan Komite MTsN 2 KOTA MALANG"
+                    <a href="https://wa.me/{{ $siteContact['whatsapp_komite']['link'] }}?text=Halo, saya ingin bertanya tentang layanan Komite MTsN 2 KOTA MALANG"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="whatsapp-dropdown-link">
-                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Komite (085156631610)
+                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Komite ({{ $siteContact['whatsapp_komite']['display'] }})
                     </a>
                 </div>
                 <div class="whatsapp-option">
-                    <a href="https://wa.me/6285183375008?text=Halo, saya ingin menyampaikan pengaduan ke MTsN 2 KOTA MALANG"
+                    <a href="https://wa.me/{{ $contactWhatsappPengaduan }}?text=Halo, saya ingin menyampaikan pengaduan ke MTsN 2 KOTA MALANG"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="whatsapp-dropdown-link">
-                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Pengaduan (085183375008)
+                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Pengaduan ({{ $waPengaduanDisplay }})
                     </a>
                 </div>
             </div>
@@ -369,8 +372,8 @@
                     <div class="flex items-center gap-2 text-sm mb-2 text-white"><i class="fas fa-phone text-orange-500"></i><span>{{ $contactPhone }}</span></div>
                     <div class="flex items-center gap-2 text-sm mb-2 text-white"><i class="fas fa-envelope text-orange-500"></i><span>{{ $contactEmail }}</span></div>
                     <div class="flex items-center gap-2 text-sm mb-2 text-white"><i class="fas fa-globe text-orange-500"></i><span>{{ $contactWebsite }}</span></div>
-                    <div class="flex items-center gap-2 text-sm mb-2 text-white"><i class="fas fa-comment text-orange-500"></i><span>0851 8336 7500 (PTSP)</span></div>
-                    <div class="flex items-center gap-2 text-sm text-white"><i class="fas fa-comment text-orange-500"></i><span>0851 8337 5008 (Pengaduan)</span></div>
+                    <div class="flex items-center gap-2 text-sm mb-2 text-white"><i class="fas fa-comment text-orange-500"></i><span>{{ $waPtspDisplay }} (PTSP)</span></div>
+                    <div class="flex items-center gap-2 text-sm text-white"><i class="fas fa-comment text-orange-500"></i><span>{{ $waPengaduanDisplay }} (Pengaduan)</span></div>
                 </nav>
 
                 <nav class="bg-transparent">
@@ -380,21 +383,21 @@
                             <i class="fas fa-clock mt-1 text-orange-500"></i>
                             <div>
                                 <strong class="text-white">Senin - Kamis</strong><br>
-                                <span class="opacity-80">07.00 - 15.00 WIB</span>
+                                <span class="opacity-80">{{ $siteContact['hours_weekday'] }}</span>
                             </div>
                         </div>
                         <div class="flex items-start gap-2 mb-2 text-white">
                             <i class="fas fa-clock mt-1 text-orange-500"></i>
                             <div>
                                 <strong class="text-white">Jumat</strong><br>
-                                <span class="opacity-80">07.00 - 11.00 WIB</span>
+                                <span class="opacity-80">{{ $siteContact['hours_friday'] }}</span>
                             </div>
                         </div>
                         <div class="flex items-start gap-2 text-white">
                             <i class="fas fa-calendar-times mt-1 text-orange-500"></i>
                             <div>
                                 <strong class="text-white">Sabtu - Minggu</strong><br>
-                                <span class="opacity-80">Tutup</span>
+                                <span class="opacity-80">{{ $siteContact['hours_weekend'] }}</span>
                             </div>
                         </div>
                     </div>

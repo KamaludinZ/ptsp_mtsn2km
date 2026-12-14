@@ -90,7 +90,7 @@
                             </div>
                             <div>
                                 <h5 class="font-bold">Alamat</h5>
-                                <p class="text-base-content/70">Jl. Raya Cemorokandang 77 Kota Malang, Jawa Timur</p>
+                                <p class="text-base-content/70">{{ site_contact()['address'] }}</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-4">
@@ -99,7 +99,7 @@
                             </div>
                             <div>
                                 <h5 class="font-bold">Telepon</h5>
-                                <p class="text-base-content/70">(0341) 711500</p>
+                                <p class="text-base-content/70">{{ site_contact()['phone'] }}</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-4">
@@ -108,7 +108,7 @@
                             </div>
                             <div>
                                 <h5 class="font-bold">Email</h5>
-                                <p class="text-base-content/70">mtsnmalang2adm@gmail.com</p>
+                                <p class="text-base-content/70">{{ site_contact()['email'] }}</p>
                             </div>
                         </div>
                     </div>

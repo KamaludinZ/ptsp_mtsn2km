@@ -43,6 +43,7 @@ class PublicController extends Controller
                 'situs' => $setting('contact_website'),
                 'whatsapp_ptsp' => $setting('contact_whatsapp_ptsp'),
                 'whatsapp_pengaduan' => $setting('contact_whatsapp_pengaduan'),
+                'whatsapp_komite' => $setting('contact_whatsapp_komite'),
             ],
             'jam_layanan' => [
                 'senin_kamis' => $setting('operating_hours_weekday'),
