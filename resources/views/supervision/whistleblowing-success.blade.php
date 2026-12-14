@@ -3,19 +3,20 @@
 @section('title', 'Whistleblowing Berhasil - ' . config('app.name', 'PTSP MTsN 2 Kota Malang'))
 
 @section('content')
+@php $c = site_contact(); @endphp
 <!-- Contact Header -->
 <div class="bg-blue-600 text-white py-3">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center text-sm">
             <div class="space-y-1">
-                <div class="font-medium">Jl. Raya Cemorokandang 77 Kota Malang, Jawa Timur</div>
+                <div class="font-medium">{{ $c['address'] }}</div>
                 <div class="flex flex-wrap justify-center gap-x-6 gap-y-1">
-                    <span>(0341) 711500</span>
-                    <span>mtsnmalang2adm@gmail.com</span>
-                    <span>www.mtsn2kotamalang.sch.id</span>
+                    <span>{{ $c['phone'] }}</span>
+                    <span>{{ $c['email'] }}</span>
+                    <span>{{ $c['website'] }}</span>
                 </div>
                 <div>
-                    <span>0851 8336 7500 (PTSP)</span> | <span>0851 8337 5008 (Pengaduan)</span>
+                    <span>{{ $c['whatsapp_ptsp']['display'] }} (PTSP)</span> | <span>{{ $c['whatsapp_pengaduan']['display'] }} (Pengaduan)</span>
                 </div>
             </div>
         </div>

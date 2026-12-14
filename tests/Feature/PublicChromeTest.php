@@ -53,4 +53,20 @@ class PublicChromeTest extends TestCase
         $this->assertSame(substr_count($footer, '<div'), substr_count($footer, '</div>'));
         $this->assertSame(4, preg_match_all('#<div class="col-span-1 md:col-span-2 lg:col-span-1">|<nav class="bg-transparent">#', $footer));
     }
+
+    public function test_footer_contact_and_hours_follow_settings(): void
+    {
+        AppSetting::updateOrCreate(['key' => 'contact_whatsapp_pengaduan'], ['value' => '081299887766', 'type' => 'text', 'category' => 'contact']);
+        AppSetting::updateOrCreate(['key' => 'contact_whatsapp_ptsp'], ['value' => '6281211112222', 'type' => 'text', 'category' => 'contact']);
+        AppSetting::updateOrCreate(['key' => 'operating_hours_friday'], ['value' => '07.30 - 10.30 WIB', 'type' => 'text', 'category' => 'operating_hours']);
+
+        $this->get('/')->assertOk()
+            ->assertSee('081299887766 (Pengaduan)')
+            ->assertSee('https://wa.me/6281299887766', false)
+            ->assertSee('081211112222 (PTSP)')
+            ->assertSee('https://wa.me/6281211112222', false)
+            ->assertSee('07.30 - 10.30 WIB')
+            ->assertDontSee('0851 8337 5008')
+            ->assertDontSee('085183375008');
+    }
 }
