@@ -194,11 +194,11 @@
                     </a>
                 </div>
                 <div class="whatsapp-option">
-                    <a href="https://wa.me/6285156631610?text=Halo, saya ingin bertanya tentang layanan Komite MTsN 2 KOTA MALANG"
+                    <a href="https://wa.me/{{ $siteContact['whatsapp_komite']['link'] }}?text=Halo, saya ingin bertanya tentang layanan Komite MTsN 2 KOTA MALANG"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="whatsapp-dropdown-link">
-                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Komite (085156631610)
+                        <img src="{{ asset('images/WhatsApp.webp') }}" alt="WhatsApp" class="whatsapp-icon"> Komite ({{ $siteContact['whatsapp_komite']['display'] }})
                     </a>
                 </div>
                 <div class="whatsapp-option">

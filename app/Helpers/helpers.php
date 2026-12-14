@@ -63,6 +63,7 @@ if (!function_exists('site_contact')) {
             'website' => $get('contact_website', 'www.mtsn2kotamalang.sch.id'),
             'whatsapp_ptsp' => $wa($get('contact_whatsapp_ptsp', '6285183367500')),
             'whatsapp_pengaduan' => $wa($get('contact_whatsapp_pengaduan', '6285183375008')),
+            'whatsapp_komite' => $wa($get('contact_whatsapp_komite', '6285156631610')),
             'hours_weekday' => $get('operating_hours_weekday', '07.00 - 15.00 WIB'),
             'hours_friday' => $get('operating_hours_friday', '07.00 - 11.00 WIB'),
             'hours_weekend' => $get('operating_hours_weekend', 'Tutup'),

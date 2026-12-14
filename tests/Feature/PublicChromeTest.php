@@ -58,6 +58,7 @@ class PublicChromeTest extends TestCase
     {
         AppSetting::updateOrCreate(['key' => 'contact_whatsapp_pengaduan'], ['value' => '081299887766', 'type' => 'text', 'category' => 'contact']);
         AppSetting::updateOrCreate(['key' => 'contact_whatsapp_ptsp'], ['value' => '6281211112222', 'type' => 'text', 'category' => 'contact']);
+        AppSetting::updateOrCreate(['key' => 'contact_whatsapp_komite'], ['value' => '081233334444', 'type' => 'text', 'category' => 'contact']);
         AppSetting::updateOrCreate(['key' => 'operating_hours_friday'], ['value' => '07.30 - 10.30 WIB', 'type' => 'text', 'category' => 'operating_hours']);
 
         $this->get('/')->assertOk()
@@ -65,6 +66,8 @@ class PublicChromeTest extends TestCase
             ->assertSee('https://wa.me/6281299887766', false)
             ->assertSee('081211112222 (PTSP)')
             ->assertSee('https://wa.me/6281211112222', false)
+            ->assertSee('Komite (081233334444)')
+            ->assertSee('https://wa.me/6281233334444', false)
             ->assertSee('07.30 - 10.30 WIB')
             ->assertDontSee('0851 8337 5008')
             ->assertDontSee('085183375008');

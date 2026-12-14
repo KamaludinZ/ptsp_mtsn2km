@@ -32,6 +32,7 @@ class SettingsController extends Controller
         'situs' => 'contact_website',
         'whatsapp_ptsp' => 'contact_whatsapp_ptsp',
         'whatsapp_pengaduan' => 'contact_whatsapp_pengaduan',
+        'whatsapp_komite' => 'contact_whatsapp_komite',
         'jam_senin_kamis' => 'operating_hours_weekday',
         'jam_jumat' => 'operating_hours_friday',
         'jam_sabtu_minggu' => 'operating_hours_weekend',
@@ -85,6 +86,7 @@ class SettingsController extends Controller
             'situs' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
             'whatsapp_ptsp' => ['sometimes', ...$phone],
             'whatsapp_pengaduan' => ['sometimes', ...$phone],
+            'whatsapp_komite' => ['sometimes', ...$phone],
             'jam_senin_kamis' => ['sometimes', 'nullable', 'string', 'max:100'],
             'jam_jumat' => ['sometimes', 'nullable', 'string', 'max:100'],
             'jam_sabtu_minggu' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -97,6 +99,7 @@ class SettingsController extends Controller
             'telepon.regex' => 'Nomor telepon hanya berisi angka (boleh diawali +).',
             'whatsapp_ptsp.regex' => 'Nomor WhatsApp hanya berisi angka (boleh diawali +).',
             'whatsapp_pengaduan.regex' => 'Nomor WhatsApp hanya berisi angka (boleh diawali +).',
+            'whatsapp_komite.regex' => 'Nomor WhatsApp hanya berisi angka (boleh diawali +).',
         ]);
 
         $changed = SettingsStore::save(collect($data)->mapWithKeys(fn ($value, string $field) => [self::PROFILE[$field] => $value])->all());

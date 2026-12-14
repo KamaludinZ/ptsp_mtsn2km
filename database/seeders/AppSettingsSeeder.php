@@ -112,6 +112,14 @@ class AppSettingsSeeder extends Seeder
                 'display_name' => 'WhatsApp Pengaduan',
                 'description' => 'Nomor WhatsApp untuk pengaduan (format: 62xxx tanpa +)',
             ],
+            [
+                'key' => 'contact_whatsapp_komite',
+                'value' => '6285156631610',
+                'type' => 'text',
+                'category' => 'contact',
+                'display_name' => 'WhatsApp Komite',
+                'description' => 'Nomor WhatsApp untuk layanan Komite (format: 62xxx tanpa +)',
+            ],
 
             // Social Media
             [
